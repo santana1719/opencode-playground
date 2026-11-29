@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { reasonCatalog } from '../catalog.ts';
-import type { ReasonCode } from '../types.ts';
-import { isReasonCode, MESSAGES, validateTaskDescription } from '../validation.ts';
+import { translate } from '../i18n.ts';
+import type { Locale, ReasonCode } from '../types.ts';
+import { isReasonCode, validateTaskDescription } from '../validation.ts';
 
 interface EntryFormProps {
   onAddEntry: (taskDescription: string, reason: ReasonCode) => void;
+  locale?: Locale;
 }
 
-export default function EntryForm({ onAddEntry }: EntryFormProps) {
+export default function EntryForm({ onAddEntry, locale = 'en' }: EntryFormProps) {
+  const t = translate(locale);
   const [description, setDescription] = useState('');
   const [reason, setReason] = useState('');
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
@@ -16,8 +19,8 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const nextDescriptionError = validateTaskDescription(description);
-    const nextReasonError = isReasonCode(reason) ? null : MESSAGES.missingReason;
+    const nextDescriptionError = validateTaskDescription(description, locale);
+    const nextReasonError = isReasonCode(reason) ? null : t.messages.missingReason;
     setDescriptionError(nextDescriptionError);
     setReasonError(nextReasonError);
 
@@ -33,10 +36,16 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
       <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2">
-            <label htmlFor="task-description" className="text-sm font-semibold text-slate-700">
-              Task Description
+            <label
+              htmlFor="task-description"
+              className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+            >
+              {t.myEntries.descriptionLabel}
             </label>
-            <span className="text-xs tabular-nums text-slate-400" aria-hidden="true">
+            <span
+              className="text-xs tabular-nums text-slate-400 dark:text-slate-500"
+              aria-hidden="true"
+            >
               {description.length}/500
             </span>
           </div>
@@ -48,14 +57,14 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
             onChange={(event) => setDescription(event.target.value)}
             aria-invalid={descriptionError !== null}
             aria-describedby={descriptionError ? 'task-description-error' : undefined}
-            placeholder="e.g. Finish the quarterly report"
+            placeholder={t.myEntries.descriptionPlaceholder}
             className={`form-field mt-2 ${descriptionError ? 'field-error' : ''}`}
           />
           {descriptionError && (
             <p
               id="task-description-error"
               role="alert"
-              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600"
+              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600 dark:text-rose-300"
             >
               <svg
                 viewBox="0 0 20 20"
@@ -72,8 +81,11 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
         </div>
 
         <div className="min-w-0">
-          <label htmlFor="procrastination-reason" className="text-sm font-semibold text-slate-700">
-            Procrastination Reason
+          <label
+            htmlFor="procrastination-reason"
+            className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+          >
+            {t.myEntries.reasonLabel}
           </label>
           <div className="relative mt-2">
             <select
@@ -85,10 +97,10 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
               aria-describedby={reasonError ? 'procrastination-reason-error' : undefined}
               className={`form-field appearance-none pr-10 ${reasonError ? 'field-error' : ''}`}
             >
-              <option value="">Choose a Procrastination Reason</option>
+              <option value="">{t.myEntries.reasonPlaceholder}</option>
               {reasonCatalog.map((option) => (
                 <option key={option.code} value={option.code}>
-                  {option.label}
+                  {t.reasonLabels[option.code]}
                 </option>
               ))}
             </select>
@@ -99,7 +111,7 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
               aria-hidden="true"
               focusable="false"
             >
@@ -110,7 +122,7 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
             <p
               id="procrastination-reason-error"
               role="alert"
-              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600"
+              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600 dark:text-rose-300"
             >
               <svg
                 viewBox="0 0 20 20"
@@ -127,8 +139,8 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4">
-        <p className="text-xs text-slate-500">No wrong answers — start with what feels true.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4 dark:border-slate-600/70">
+        <p className="text-xs text-slate-500 dark:text-slate-400">{t.myEntries.formHint}</p>
         <button type="submit" className="primary-button">
           <svg
             viewBox="0 0 20 20"
@@ -142,7 +154,7 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
           >
             <path d="M10 4v12M4 10h12" />
           </svg>
-          Record entry
+          {t.myEntries.recordEntry}
         </button>
       </div>
     </form>

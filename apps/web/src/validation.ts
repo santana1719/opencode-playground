@@ -1,40 +1,35 @@
-// Pure validation helpers and the exact UI strings from docs/requirements.md.
+// Pure validation helpers. English strings are the exact ones from
+// docs/requirements.md; a Locale selects the translated equivalent.
 
 import { reasonCatalog, strategyForReason } from './catalog.ts';
+import { messagesFor } from './i18n.ts';
 import {
   OWNER_ID,
+  type Locale,
   type ProcrastinationEntry,
   type ReasonCode,
   type StrategyAttempt,
   type StrategyFeedback,
 } from './types.ts';
 
-export const MESSAGES = {
-  emptyDescription: 'Enter a task description.',
-  tooLongDescription: 'Task description must be 500 characters or fewer.',
-  missingReason: 'Choose a procrastination reason.',
-  missingFeedback: 'Choose whether the strategy helped.',
-  storageUnavailable:
-    'Personal entries cannot be saved in this browser. Changes will last only until you close this tab.',
-  corruptedData: 'Some saved entries could not be read and were skipped.',
-  emptyEntries: 'You have no saved entries yet.',
-  insightsEmpty: 'No personal entries yet, so there are no insights to show.',
-  demoLoading: 'Loading Demo Data...',
-  demoError: 'Could not load Demo Data. Your entries are still available.',
-} as const;
+// Kept as the canonical English export for existing callers and tests.
+export const MESSAGES = messagesFor('en');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ISO_UTC_MILLISECONDS_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
-export function validateTaskDescription(value: string): string | null {
+export function validateTaskDescription(value: string, locale: Locale = 'en'): string | null {
   const trimmed = value.trim();
-  if (trimmed.length === 0) return MESSAGES.emptyDescription;
-  if (trimmed.length > 500) return MESSAGES.tooLongDescription;
+  if (trimmed.length === 0) return messagesFor(locale).emptyDescription;
+  if (trimmed.length > 500) return messagesFor(locale).tooLongDescription;
   return null;
 }
 
-export function validateStrategyFeedback(value: StrategyFeedback | ''): string | null {
-  return value === '' ? MESSAGES.missingFeedback : null;
+export function validateStrategyFeedback(
+  value: StrategyFeedback | '',
+  locale: Locale = 'en',
+): string | null {
+  return value === '' ? messagesFor(locale).missingFeedback : null;
 }
 
 export function isReasonCode(value: string): value is ReasonCode {

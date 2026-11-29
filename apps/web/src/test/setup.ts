@@ -8,4 +8,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  document.documentElement.classList.remove('dark');
+  document.documentElement.style.colorScheme = '';
+  document.documentElement.lang = 'en';
 });
