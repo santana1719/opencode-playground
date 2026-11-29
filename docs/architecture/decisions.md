@@ -15,6 +15,14 @@ Add a short entry for every significant decision: new endpoints, data model, sto
 
 Also keep the "API endpoints" section in `docs/architecture/backend.md` up to date.
 
+### 2026-11-29 — Tailwind design system and human-readable UTC dates
+
+- **Context:** The UI polish request asks for a cohesive, portfolio-ready SaaS look, better empty/loading/error states and human-readable dates. `docs/requirements.md` fixes the stored UTC ISO format but explicitly leaves the display format open. Backend, Neon, browser storage keys and behavior must not change, and no dependency may be added.
+- **Decision:** Define Tailwind 4 `@theme` tokens (`brand-50…900`, `canvas`, `ink`, panel shadows) and reusable `@utility` classes (`panel`, `panel-tint`, `primary-button`, `secondary-button`, `form-field`, `field-error`) in `apps/web/src/index.css`. Add pure `formatDate`/`formatDateTime` helpers in `apps/web/src/format.ts` using `Intl.DateTimeFormat` with `timeZone: 'UTC'` (`25 Nov 2026`, `25 Nov 2026, 12:34 UTC`). Render dates with `<time dateTime={iso}>` so the readable label keeps the exact ISO value in the markup. Restructure `App.tsx` as a responsive header/hero/steps/dashboard/footer shell; keep all required exact strings, roles, labels and stored data unchanged.
+- **Options considered:** (1) Theme tokens plus Tailwind utilities; one consistent visual language with no new files beyond the formatter, but class names are repeated and must use Tailwind 4 syntax. (2) A React design-system component package; reusable props and variants, but a new workspace/layer for a single-page MVP. (3) Plain CSS for everything; full control, but loses the existing Tailwind setup and decisions.
+- **Alternatives:** The component package was not chosen because it adds structure the MVP does not need; plain CSS was not chosen because the recorded decision is Tailwind utility classes only.
+- **Consequences:** Visual changes stay in CSS tokens/utilities and component class names; stored timestamps and messages are untouched. Tests that assert displayed dates now check the readable label plus the `datetime` attribute, and the human-readable format must stay consistent with `format.ts`.
+
 ### 2026-11-29 — Record Strategy Feedback once on the attempt
 
 - **Context:** Story 3 needs a user to evaluate a Strategy Attempt once, persist `feedback` and `feedbackRecordedAt` in browser storage, and show the saved result as read-only after refresh. The attempts storage key and stored-record guards already existed from Story 2.

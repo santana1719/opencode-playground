@@ -29,61 +29,122 @@ export default function EntryForm({ onAddEntry }: EntryFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div>
-        <label htmlFor="task-description" className="block text-sm font-medium">
-          Task Description
-        </label>
-        <input
-          id="task-description"
-          name="taskDescription"
-          type="text"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          aria-invalid={descriptionError !== null}
-          aria-describedby={descriptionError ? 'task-description-error' : undefined}
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-        />
-        {descriptionError && (
-          <p id="task-description-error" role="alert" className="mt-1 text-sm text-red-700">
-            {descriptionError}
-          </p>
-        )}
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor="task-description" className="text-sm font-semibold text-slate-700">
+              Task Description
+            </label>
+            <span className="text-xs tabular-nums text-slate-400" aria-hidden="true">
+              {description.length}/500
+            </span>
+          </div>
+          <input
+            id="task-description"
+            name="taskDescription"
+            type="text"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            aria-invalid={descriptionError !== null}
+            aria-describedby={descriptionError ? 'task-description-error' : undefined}
+            placeholder="e.g. Finish the quarterly report"
+            className={`form-field mt-2 ${descriptionError ? 'field-error' : ''}`}
+          />
+          {descriptionError && (
+            <p
+              id="task-description-error"
+              role="alert"
+              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Zm0 9.5a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+              </svg>
+              {descriptionError}
+            </p>
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <label htmlFor="procrastination-reason" className="text-sm font-semibold text-slate-700">
+            Procrastination Reason
+          </label>
+          <div className="relative mt-2">
+            <select
+              id="procrastination-reason"
+              name="procrastinationReason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              aria-invalid={reasonError !== null}
+              aria-describedby={reasonError ? 'procrastination-reason-error' : undefined}
+              className={`form-field appearance-none pr-10 ${reasonError ? 'field-error' : ''}`}
+            >
+              <option value="">Choose a Procrastination Reason</option>
+              {reasonCatalog.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 8 4 4 4-4" />
+            </svg>
+          </div>
+          {reasonError && (
+            <p
+              id="procrastination-reason-error"
+              role="alert"
+              className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-600"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3.5a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1Zm0 9.5a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+              </svg>
+              {reasonError}
+            </p>
+          )}
+        </div>
       </div>
 
-      <div>
-        <label htmlFor="procrastination-reason" className="block text-sm font-medium">
-          Procrastination Reason
-        </label>
-        <select
-          id="procrastination-reason"
-          name="procrastinationReason"
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          aria-invalid={reasonError !== null}
-          aria-describedby={reasonError ? 'procrastination-reason-error' : undefined}
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">Choose a Procrastination Reason</option>
-          {reasonCatalog.map((option) => (
-            <option key={option.code} value={option.code}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {reasonError && (
-          <p id="procrastination-reason-error" role="alert" className="mt-1 text-sm text-red-700">
-            {reasonError}
-          </p>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4">
+        <p className="text-xs text-slate-500">No wrong answers — start with what feels true.</p>
+        <button type="submit" className="primary-button">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="h-4 w-4"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+          Record entry
+        </button>
       </div>
-
-      <button
-        type="submit"
-        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-      >
-        Record entry
-      </button>
     </form>
   );
 }
