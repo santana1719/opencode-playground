@@ -1,5 +1,11 @@
 // Explicit types shared across the frontend. Personal records stay in the browser.
 
+export type Locale = 'en' | 'ua';
+
+export type Theme = 'light' | 'dark';
+
+export type WarningKey = 'storageUnavailable' | 'corruptedData';
+
 export type ReasonCode =
   | 'feeling_overwhelmed'
   | 'fear_of_failure'

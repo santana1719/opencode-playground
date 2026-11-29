@@ -5,6 +5,26 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UNSTUCK</title>
+    <script>
+      // Apply saved language/theme before first paint. Keys mirror use-locale.ts
+      // and use-theme.ts; React takes over once the app mounts.
+      var locale = 'en';
+      var storedTheme = null;
+      try {
+        locale = localStorage.getItem('unstuck.locale.v1');
+        storedTheme = localStorage.getItem('unstuck.theme.v1');
+      } catch (error) {
+        // Storage can be blocked; the system theme and English still apply.
+      }
+      document.documentElement.lang = locale === 'ua' ? 'uk' : 'en';
+      var dark =
+        storedTheme === 'dark' ||
+        (storedTheme !== 'light' &&
+          window.matchMedia &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    </script>
   </head>
   <body>
     <div id="root"></div>

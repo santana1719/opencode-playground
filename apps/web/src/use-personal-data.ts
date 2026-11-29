@@ -15,13 +15,13 @@ import {
   type ReasonCode,
   type StrategyAttempt,
   type StrategyFeedback,
+  type WarningKey,
 } from './types.ts';
-import { MESSAGES } from './validation.ts';
 
 export interface PersonalData {
   entries: ProcrastinationEntry[];
   attempts: StrategyAttempt[];
-  warnings: string[];
+  warnings: WarningKey[];
   addEntry: (taskDescription: string, reason: ReasonCode) => void;
   addStrategyAttempt: (entryId: string) => void;
   recordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
@@ -31,12 +31,12 @@ export function usePersonalData(): PersonalData {
   const [initial] = useState(() => {
     const loadedEntries = loadPersonalEntries();
     const loadedAttempts = loadStrategyAttempts(loadedEntries.entries);
-    const messages: string[] = [];
+    const messages: WarningKey[] = [];
     if (loadedEntries.unavailable || loadedAttempts.unavailable) {
-      messages.push(MESSAGES.storageUnavailable);
+      messages.push('storageUnavailable');
     }
     if (loadedEntries.corrupted || loadedAttempts.corrupted) {
-      messages.push(MESSAGES.corruptedData);
+      messages.push('corruptedData');
     }
     return {
       entries: loadedEntries.entries,
@@ -47,9 +47,9 @@ export function usePersonalData(): PersonalData {
 
   const [entries, setEntries] = useState<ProcrastinationEntry[]>(initial.entries);
   const [attempts, setAttempts] = useState<StrategyAttempt[]>(initial.attempts);
-  const [warnings, setWarnings] = useState<string[]>(initial.warnings);
+  const [warnings, setWarnings] = useState<WarningKey[]>(initial.warnings);
 
-  function showWarning(message: string) {
+  function showWarning(message: WarningKey) {
     setWarnings((current) => (current.includes(message) ? current : [...current, message]));
   }
 
@@ -65,7 +65,7 @@ export function usePersonalData(): PersonalData {
     setEntries(nextEntries);
 
     if (!savePersonalEntries(nextEntries)) {
-      showWarning(MESSAGES.storageUnavailable);
+      showWarning('storageUnavailable');
     }
   }
 
@@ -87,7 +87,7 @@ export function usePersonalData(): PersonalData {
     setAttempts(nextAttempts);
 
     if (!saveStrategyAttempts(nextAttempts)) {
-      showWarning(MESSAGES.storageUnavailable);
+      showWarning('storageUnavailable');
     }
   }
 
@@ -104,7 +104,7 @@ export function usePersonalData(): PersonalData {
     setAttempts(nextAttempts);
 
     if (!saveStrategyAttempts(nextAttempts)) {
-      showWarning(MESSAGES.storageUnavailable);
+      showWarning('storageUnavailable');
     }
   }
 

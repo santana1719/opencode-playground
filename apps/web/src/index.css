@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Class-based dark mode so an explicit preference survives reloads without
+   depending on the browser's media query. Index.html applies the class early. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Design tokens shared by every screen. Tailwind only; no component library. */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -23,32 +27,65 @@
 }
 
 @utility panel {
-  @apply rounded-2xl border border-slate-200/80 bg-white shadow-panel;
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-panel dark:border-slate-600/70 dark:bg-slate-900/70 dark:shadow-none;
 }
 
 @utility panel-tint {
-  @apply rounded-2xl border border-slate-200/70 bg-slate-50/70;
+  @apply rounded-2xl border border-slate-200/70 bg-slate-50/70 dark:border-slate-600/70 dark:bg-slate-800/45;
 }
 
 @utility primary-button {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 active:translate-y-px;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 active:translate-y-px dark:shadow-brand-400/20 dark:hover:bg-brand-500 dark:focus-visible:ring-brand-400/45;
 }
 
 @utility secondary-button {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 active:translate-y-px;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 active:translate-y-px dark:border-brand-400/60 dark:bg-slate-900/60 dark:text-brand-200 dark:hover:border-brand-400 dark:hover:bg-brand-100/15 dark:focus-visible:ring-brand-400/45;
 }
 
 @utility form-field {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none dark:border-slate-500 dark:bg-slate-900/80 dark:placeholder:text-slate-400 dark:focus:border-brand-400 dark:focus:ring-brand-400/30;
 }
 
 @utility field-error {
-  @apply border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500/15;
+  @apply border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500/15 dark:border-rose-400/70 dark:bg-rose-500/10 dark:focus:border-rose-300 dark:focus:ring-rose-400/20;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Navy/graphite surfaces with violet accents. Dark tokens keep the same
+     utility names, so only the selected palette changes. */
+  .dark {
+    --color-canvas: #0b1120;
+    --color-ink: #e8eaf3;
+
+    /* Muted text is brighter here than Tailwind's defaults so dates, counters,
+       hints and placeholders meet AA contrast on navy surfaces. */
+    --color-slate-400: #a9b6c8;
+    --color-slate-500: #8291a6;
+
+    /* Low numbers stay subtle backgrounds; 200/300 are light accent text and
+       400/500 are visible borders, rings and interactive accents. */
+    --color-brand-50: #17132e;
+    --color-brand-100: #241d46;
+    --color-brand-200: #c4b5fd;
+    --color-brand-300: #ddd6fe;
+    --color-brand-400: #a78bfa;
+    --color-brand-500: #7c3aed;
+    --color-brand-600: #6d28d9;
+    --color-brand-700: #a78bfa;
+    --color-brand-800: #c4b5fd;
+    --color-brand-900: #ddd6fe;
+
+    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -28px rgba(124, 58, 237, 0.5);
+    --shadow-panel-hover: 0 1px 2px rgba(0, 0, 0, 0.35), 0 22px 46px -26px rgba(124, 58, 237, 0.55);
+  }
+
+  .dark ::selection {
+    background-color: var(--color-brand-600);
+    color: #ffffff;
   }
 
   body {

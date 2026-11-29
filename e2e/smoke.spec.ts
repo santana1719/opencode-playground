@@ -9,7 +9,5 @@ test('the frontend loads and the version endpoint responds', async ({ page, requ
   expect(version).toMatch(/^\d+\.\d+\.\d+/);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Understand what keeps you from starting',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See why you postpone tasks');
 });
