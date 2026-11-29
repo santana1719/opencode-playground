@@ -55,8 +55,17 @@ export function strategyLabel(code: StrategyCode): string {
   return reasonCatalog.find((option) => option.strategyCode === code)?.strategyLabel ?? code;
 }
 
-export const feedbackCatalog: readonly { value: StrategyFeedback; label: string }[] = [
+export interface FeedbackOption {
+  value: StrategyFeedback;
+  label: string;
+}
+
+export const feedbackCatalog: readonly FeedbackOption[] = [
   { value: 'helped', label: 'Helped' },
   { value: 'partially_helped', label: 'Partially helped' },
   { value: 'not_helped', label: 'Did not help' },
 ];
+
+export function feedbackLabel(code: StrategyFeedback): string {
+  return feedbackCatalog.find((option) => option.value === code)?.label ?? code;
+}

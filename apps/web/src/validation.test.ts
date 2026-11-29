@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strategyForReason } from './catalog.ts';
+import { feedbackLabel, strategyForReason } from './catalog.ts';
 import type { ProcrastinationEntry } from './types.ts';
 import {
   MESSAGES,
@@ -8,6 +8,7 @@ import {
   isStoredAttempt,
   isStoredEntry,
   isUuid,
+  validateStrategyFeedback,
   validateTaskDescription,
 } from './validation.ts';
 
@@ -24,6 +25,26 @@ describe('validateTaskDescription', () => {
 
   it('accepts a valid trimmed description', () => {
     expect(validateTaskDescription('  Finish the report  ')).toBeNull();
+  });
+});
+
+describe('validateStrategyFeedback', () => {
+  it('requires a choice before saving feedback', () => {
+    expect(validateStrategyFeedback('')).toBe(MESSAGES.missingFeedback);
+  });
+
+  it('accepts every catalog feedback value', () => {
+    expect(validateStrategyFeedback('helped')).toBeNull();
+    expect(validateStrategyFeedback('partially_helped')).toBeNull();
+    expect(validateStrategyFeedback('not_helped')).toBeNull();
+  });
+});
+
+describe('feedback labels', () => {
+  it('maps stored feedback values to their exact choice labels', () => {
+    expect(feedbackLabel('helped')).toBe('Helped');
+    expect(feedbackLabel('partially_helped')).toBe('Partially helped');
+    expect(feedbackLabel('not_helped')).toBe('Did not help');
   });
 });
 

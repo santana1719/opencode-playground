@@ -14,6 +14,7 @@ import {
   type ProcrastinationEntry,
   type ReasonCode,
   type StrategyAttempt,
+  type StrategyFeedback,
 } from './types.ts';
 import { MESSAGES } from './validation.ts';
 
@@ -23,6 +24,7 @@ export interface PersonalData {
   warnings: string[];
   addEntry: (taskDescription: string, reason: ReasonCode) => void;
   addStrategyAttempt: (entryId: string) => void;
+  recordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
 }
 
 export function usePersonalData(): PersonalData {
@@ -89,5 +91,22 @@ export function usePersonalData(): PersonalData {
     }
   }
 
-  return { entries, attempts, warnings, addEntry, addStrategyAttempt };
+  function recordFeedback(entryId: string, feedback: StrategyFeedback) {
+    const existing = attempts.find((attempt) => attempt.entryId === entryId);
+    if (!existing || existing.feedback !== null) return;
+
+    const updated: StrategyAttempt = {
+      ...existing,
+      feedback,
+      feedbackRecordedAt: new Date().toISOString(),
+    };
+    const nextAttempts = attempts.map((attempt) => (attempt.id === existing.id ? updated : attempt));
+    setAttempts(nextAttempts);
+
+    if (!saveStrategyAttempts(nextAttempts)) {
+      showWarning(MESSAGES.storageUnavailable);
+    }
+  }
+
+  return { entries, attempts, warnings, addEntry, addStrategyAttempt, recordFeedback };
 }

@@ -387,3 +387,109 @@ describe('Story 2 — Get a strategy', () => {
     ]);
   });
 });
+
+describe('Story 3 — Evaluate the strategy', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-25T12:00:00.000Z'));
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function createAttempt() {
+    mockDemoFetch();
+    const view = await renderApp();
+    await createEntry();
+    fireEvent.click(screen.getByRole('button', { name: 'Get strategy' }));
+    return view;
+  }
+
+  it('shows unevaluated controls with no saved feedback or date', async () => {
+    await createAttempt();
+
+    const myEntries = screen.getByRole('region', { name: 'My entries' });
+    expect(within(myEntries).getByRole('radio', { name: 'Helped' })).toBeInTheDocument();
+    expect(within(myEntries).getByRole('radio', { name: 'Partially helped' })).toBeInTheDocument();
+    expect(within(myEntries).getByRole('radio', { name: 'Did not help' })).toBeInTheDocument();
+    expect(within(myEntries).getByRole('button', { name: 'Save feedback' })).toBeInTheDocument();
+    expect(within(myEntries).queryByText('Saved Strategy Feedback:')).not.toBeInTheDocument();
+    expect(within(myEntries).queryByText('Feedback recorded:')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { label: 'Helped', value: 'helped' },
+    { label: 'Partially helped', value: 'partially_helped' },
+    { label: 'Did not help', value: 'not_helped' },
+  ] as const)('records $value feedback and keeps it read-only after refresh', async ({ label, value }) => {
+    const { unmount } = await createAttempt();
+    const attempt = storedAttempts()[0];
+
+    vi.setSystemTime(new Date('2026-11-25T12:34:00.000Z'));
+    fireEvent.click(screen.getByRole('radio', { name: label }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save feedback' }));
+
+    const myEntries = screen.getByRole('region', { name: 'My entries' });
+    expect(within(myEntries).getByText('Saved Strategy Feedback:')).toBeInTheDocument();
+    expect(within(myEntries).getAllByText(label).length).toBeGreaterThan(0);
+    expect(within(myEntries).getByText('2026-11-25T12:34:00.000Z')).toBeInTheDocument();
+    expect(within(myEntries).queryByRole('button', { name: 'Save feedback' })).not.toBeInTheDocument();
+    within(myEntries).getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+    expect(storedAttempts()[0]).toEqual({
+      ...attempt,
+      feedback: value,
+      feedbackRecordedAt: '2026-11-25T12:34:00.000Z',
+    });
+
+    unmount();
+    await renderApp();
+
+    const afterRefresh = screen.getByRole('region', { name: 'My entries' });
+    expect(within(afterRefresh).getByText('Saved Strategy Feedback:')).toBeInTheDocument();
+    expect(within(afterRefresh).getAllByText(label).length).toBeGreaterThan(0);
+    expect(within(afterRefresh).getByText('2026-11-25T12:34:00.000Z')).toBeInTheDocument();
+    expect(within(afterRefresh).queryByRole('button', { name: 'Save feedback' })).not.toBeInTheDocument();
+    within(afterRefresh).getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+  });
+
+  it('shows the exact validation message and keeps feedback null when none is selected', async () => {
+    await createAttempt();
+    const attempt = storedAttempts()[0];
+
+    vi.setSystemTime(new Date('2026-11-25T12:34:00.000Z'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save feedback' }));
+
+    expect(screen.getByText(MESSAGES.missingFeedback)).toBeInTheDocument();
+    expect(storedAttempts()[0]).toEqual(attempt);
+  });
+
+  it('keeps stored feedback unchanged and prevents re-saving', async () => {
+    mockDemoFetch();
+    const entry: ProcrastinationEntry = {
+      id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      taskDescription: 'Finish the report',
+      procrastinationReason: 'fear_of_failure',
+      recordedAt: '2026-11-25T12:00:00.000Z',
+      ownerId: 'public_demo',
+    };
+    const attempt: StrategyAttempt = {
+      id: '8f14e45f-ea0a-4b1f-8e63-14b2a6d05e55',
+      entryId: entry.id,
+      strategyCode: 'write_imperfect_first_draft',
+      feedback: 'helped',
+      feedbackRecordedAt: '2026-11-25T12:34:00.000Z',
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([entry]));
+    localStorage.setItem(ATTEMPTS_STORAGE_KEY, JSON.stringify([attempt]));
+    await renderApp();
+
+    const myEntries = screen.getByRole('region', { name: 'My entries' });
+    expect(within(myEntries).queryByRole('button', { name: 'Save feedback' })).not.toBeInTheDocument();
+    within(myEntries).getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+    expect(within(myEntries).getByRole('radio', { name: 'Helped' })).toBeChecked();
+
+    expect(storedAttempts()[0]).toEqual(attempt);
+  });
+});

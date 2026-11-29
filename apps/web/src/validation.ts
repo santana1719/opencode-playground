@@ -13,6 +13,7 @@ export const MESSAGES = {
   emptyDescription: 'Enter a task description.',
   tooLongDescription: 'Task description must be 500 characters or fewer.',
   missingReason: 'Choose a procrastination reason.',
+  missingFeedback: 'Choose whether the strategy helped.',
   storageUnavailable:
     'Personal entries cannot be saved in this browser. Changes will last only until you close this tab.',
   corruptedData: 'Some saved entries could not be read and were skipped.',
@@ -29,6 +30,10 @@ export function validateTaskDescription(value: string): string | null {
   if (trimmed.length === 0) return MESSAGES.emptyDescription;
   if (trimmed.length > 500) return MESSAGES.tooLongDescription;
   return null;
+}
+
+export function validateStrategyFeedback(value: StrategyFeedback | ''): string | null {
+  return value === '' ? MESSAGES.missingFeedback : null;
 }
 
 export function isReasonCode(value: string): value is ReasonCode {

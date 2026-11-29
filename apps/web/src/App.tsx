@@ -26,6 +26,7 @@ export default function App() {
           warnings={personalData.warnings}
           onAddEntry={personalData.addEntry}
           onGetStrategy={personalData.addStrategyAttempt}
+          onRecordFeedback={personalData.recordFeedback}
         />
         <DemoDataSection state={demoData} />
       </div>
