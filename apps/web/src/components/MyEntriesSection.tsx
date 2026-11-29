@@ -1,4 +1,4 @@
-import type { ProcrastinationEntry, ReasonCode, StrategyAttempt } from '../types.ts';
+import type { ProcrastinationEntry, ReasonCode, StrategyAttempt, StrategyFeedback } from '../types.ts';
 import { MESSAGES } from '../validation.ts';
 import EntryCard from './EntryCard.tsx';
 import EntryForm from './EntryForm.tsx';
@@ -9,6 +9,7 @@ interface MyEntriesSectionProps {
   warnings: string[];
   onAddEntry: (taskDescription: string, reason: ReasonCode) => void;
   onGetStrategy: (entryId: string) => void;
+  onRecordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
 }
 
 export default function MyEntriesSection({
@@ -17,6 +18,7 @@ export default function MyEntriesSection({
   warnings,
   onAddEntry,
   onGetStrategy,
+  onRecordFeedback,
 }: MyEntriesSectionProps) {
   return (
     <section aria-labelledby="my-entries-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -47,6 +49,7 @@ export default function MyEntriesSection({
                 entry={entry}
                 attempt={attempts.find((attempt) => attempt.entryId === entry.id) ?? null}
                 onGetStrategy={onGetStrategy}
+                onRecordFeedback={onRecordFeedback}
               />
             </li>
           ))}

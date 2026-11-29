@@ -15,6 +15,14 @@ Add a short entry for every significant decision: new endpoints, data model, sto
 
 Also keep the "API endpoints" section in `docs/architecture/backend.md` up to date.
 
+### 2026-11-29 — Record Strategy Feedback once on the attempt
+
+- **Context:** Story 3 needs a user to evaluate a Strategy Attempt once, persist `feedback` and `feedbackRecordedAt` in browser storage, and show the saved result as read-only after refresh. The attempts storage key and stored-record guards already existed from Story 2.
+- **Decision:** Extend `use-personal-data.ts` with `recordFeedback(entryId, feedback)`. It ignores attempts that are missing or already evaluated, sets `feedbackRecordedAt` to `new Date().toISOString()`, saves the updated attempts through the existing `saveStrategyAttempts` helper, and shows the storage warning only once if the write fails. `EntryCard.tsx` keeps the feedback choice as controlled `useState`, validates it before save with `validateStrategyFeedback`, shows the exact validation message, and renders saved feedback/date as read-only text with disabled radio controls.
+- **Options considered:** (1) Update in the existing personal-data hook and persist through the attempts key; minimal and consistent with Story 2, but the hook owns more behavior. (2) Store feedback in a separate key; isolates writes, but adds another key and cross-key consistency checks. (3) Mutate storage directly from the card; fewer props, but breaks the hook-owned state boundary.
+- **Alternatives:** The separate key was not chosen because feedback is part of `StrategyAttempt`; direct card storage was not chosen because components should not implement storage.
+- **Consequences:** Feedback becomes immutable after the first successful save, and a refresh shows the same read-only result. Storage-failure behavior follows the existing in-memory-plus-warning rule, and no personal data is sent to the API.
+
 ### 2026-11-29 — Separate browser storage keys for entries and attempts
 
 - **Context:** Story 2 needs personal `StrategyAttempt` records to survive a page refresh. The existing browser key stored only personal `ProcrastinationEntry` records, and the stored-record guard decision already requires attempts to be validated against kept entries.
