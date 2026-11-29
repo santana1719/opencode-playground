@@ -1,6 +1,6 @@
 # Product Requirements
 
-> **Status:** draft — MVP requirements ready
+> **Status:** draft — MVP implemented; Demo Data Explorer documented for review
 
 ## 1. Product overview
 
@@ -28,6 +28,8 @@ The primary target audience includes:
 
 4. **Identify patterns:** As a user, I want to see a chart of my most frequently reported procrastination reasons, so that I can recognize recurring obstacles.
 
+5. **Explore Demo Data:** As a user, I want to search, filter, and sort fictional Demo Data, so that I can explore example procrastination patterns without affecting my personal entries.
+
 ## 4. Scope
 
 ### In scope (MVP)
@@ -42,6 +44,19 @@ The primary target audience includes:
 - Show the exact loading, empty, error and storage-warning messages in §6.4.
 - Keep personal entries, the form and `Basic Insights` usable when the Demo Data request fails.
 - Render a responsive layout at the two test viewports in §6.5.
+
+### In scope (Demo Data Explorer, in progress)
+
+- Provide Demo Data Explorer controls in the `Demo Data` section only.
+- Search Demo Data by Task Description only, case-insensitively.
+- Make Demo Data search work sensibly in EN and UA by matching the stored English Task Description and the known Ukrainian Demo Data title for the same canonical Demo Data entry.
+- Filter Demo Data by Procrastination Reason only, using a Reason Code from the predefined catalog.
+- Sort Demo Data by `newest` (default, `recordedAt` descending), `oldest` (`recordedAt` ascending), or `title_az` (visible Task Description A–Z in the active locale). Ties follow the rules in §6.6.
+- Extend `GET /api/demo/entries` with validated optional query parameters while preserving compatibility for requests with no query parameters.
+- Return all matching Demo Data entries; no pagination.
+- Show localized Demo Data loading, error, no-results, and clear-filters states.
+- Return HTTP 400 for invalid Demo Data query parameters.
+- Keep Demo Data fictional and read-only; never send personal Procrastination Entries, Strategy Attempts, Strategy Feedback, or Basic Insights data to the API.
 
 ### Out of scope
 
@@ -62,6 +77,9 @@ The primary target audience includes:
 - Native mobile applications.
 - Automatic detection of procrastination.
 - Advanced progress analytics and weekly comparisons.
+- Searching personal `My entries`, Strategy display text, Strategy Feedback, or any field other than Demo Data Task Description.
+- Filtering Demo Data by Strategy, Strategy Feedback, or attempt presence.
+- Pagination, infinite scroll, saved searches, or advanced Demo Data analytics.
 - **Your Growth**, a future progress dashboard described in [Your Growth](features/your-growth.md).
 
 ## 5. Acceptance criteria
@@ -93,6 +111,18 @@ The primary target audience includes:
 - **Empty personal history.** Given no personal entries and a successful Demo Data load, when `Basic Insights` loads, then `No personal entries yet, so there are no insights to show.` is shown, no chart is shown, and the `Demo Data` section is unaffected.
 - **Loading Demo Data.** Given `GET /api/demo/entries` has not responded, when the page renders, then `Loading Demo Data...` is shown in the `Demo Data` section, no Demo Data cards are shown, and personal entries, the form and `Basic Insights` render from browser data.
 - **Failed Demo Data load.** Given `GET /api/demo/entries` responds with `500`, when the page renders, then `Could not load Demo Data. Your entries are still available.` is shown in the `Demo Data` section with no Demo Data cards, while `My entries`, the form and `Basic Insights` remain usable.
+
+### Story 5 — Explore Demo Data
+
+- **Default compatibility.** Given the canonical Demo Data fixture, when the client requests `GET /api/demo/entries` with no query parameters, then the response is `200 { "entries": [ ... ] }` with the same entry shape as §6.6 and entries ordered by `recordedAt` descending, then catalog order in §6.5, then `id` ascending.
+- **Search by Task Description.** Given the Demo Data fixture, when the client requests `GET /api/demo/entries?q=exam`, then the response contains only Demo Data entries whose stored English `taskDescription` or known Ukrainian Demo Data title for that canonical entry contains `exam`, case-insensitively; personal `My entries` are not searched or sent to the API.
+- **Ukrainian search.** Given the Demo Data fixture, when the client requests `GET /api/demo/entries?q=іспиту`, then the response contains the matching Demo Data entry whose Ukrainian Demo Data title includes that text, even though the stored `taskDescription` is English.
+- **Reason filter.** Given the Demo Data fixture, when the client requests `GET /api/demo/entries?reason=fear_of_failure`, then the response contains only entries with `procrastinationReason: "fear_of_failure"`.
+- **Sort order.** Given matching Demo Data entries, when `sort` is omitted or `newest`, then entries are ordered by `recordedAt` descending, then catalog order, then `id` ascending. When `sort=oldest`, entries are ordered by `recordedAt` ascending, then catalog order, then `id` ascending. When `sort=title_az&locale=ua`, entries are ordered by visible Ukrainian Task Description A–Z using locale-aware collation, then `recordedAt` descending, then `id` ascending; `sort=title_az&locale=en` uses visible English Task Description.
+- **Combined query.** Given the Demo Data fixture, when the client requests `GET /api/demo/entries?q=start&reason=not_knowing_where_to_start&sort=oldest`, then only matching Demo Data entries are returned in oldest-first order.
+- **No results.** Given a query that matches no Demo Data entries, when the Demo Data section receives a successful empty result, then it shows the localized no-results message and a clear-filters control; `Demo Data` remains read-only and `My entries`, the entry form, and `Basic Insights` remain usable.
+- **Invalid query.** Given an unsupported `reason`, unsupported `sort`, unsupported `locale`, duplicate single-value query parameter, or other invalid supported query parameter value, when the client requests `GET /api/demo/entries`, then the API returns `400` with `INVALID_DEMO_DATA_QUERY`, and the Demo Data section shows the localized Demo Data error state without affecting personal browser data.
+- **Privacy and isolation.** Given personal entries, Strategy Attempts, and Strategy Feedback in browser storage, when the user searches, filters, sorts, or clears Demo Data Explorer controls, then requests include only Demo Data query parameters, no personal data is sent to the API, and `Basic Insights` continues to use personal entries only.
 
 ## 6. Data, messages and fixtures
 
@@ -155,6 +185,17 @@ Exact strings to use in the UI and in tests:
 | Demo Data loading | `Loading Demo Data...` |
 | Demo Data request failed | `Could not load Demo Data. Your entries are still available.` |
 
+Demo Data Explorer localized UI text (EN/UA) must be added to the typed dictionaries during implementation; the English values below are the canonical test strings:
+
+| Purpose | English text |
+| --- | --- |
+| Demo Data search label | `Search demo tasks` |
+| Demo Data reason filter label | `Filter by reason` |
+| Demo Data sort label | `Sort demo tasks` |
+| Demo Data no-results | `No demo entries match your search.` |
+| Clear Demo Data filters action | `Clear filters` |
+| Demo Data invalid-query/error state | `Could not load Demo Data. Your entries are still available.` |
+
 Section headings are `Demo Data`, `My entries`, and `Basic Insights`. Action labels are `Get strategy` and `Save feedback`. Feedback choice labels are `Helped`, `Partially helped`, and `Did not help`.
 
 ### 6.5 Predefined catalog and fixtures
@@ -179,7 +220,27 @@ Responsive test viewports are 360 × 640 (mobile) and 1280 × 800 (desktop). The
 
 | Method | Path | Description | Response |
 | --- | --- | --- | --- |
-| GET | `/api/demo/entries` | Read fictional Demo Data from Neon | `200 { "entries": [ ... ] }`; `500 { "error": { "code": "DEMO_DATA_UNAVAILABLE", "message": "Could not load Demo Data." } }` |
+| GET | `/api/demo/entries` | Read fictional Demo Data from Neon, optionally searched/filtered/sorted by validated query parameters | `200 { "entries": [ ... ] }`; `400 { "error": { "code": "INVALID_DEMO_DATA_QUERY", "message": "Invalid Demo Data query." } }`; `500 { "error": { "code": "DEMO_DATA_UNAVAILABLE", "message": "Could not load Demo Data." } }` |
+
+Query parameters (all optional):
+
+| Parameter | Type | Validation / behavior |
+| --- | --- | --- |
+| `q` | string | Trimmed. Empty after trim means no search filter. Case-insensitive match against stored English `taskDescription` and the known Ukrainian Demo Data title for the same canonical Demo Data entry. Search applies to Demo Data Task Description only. |
+| `reason` | Reason Code | Must be one of `feeling_overwhelmed`, `fear_of_failure`, `low_motivation`, `not_knowing_where_to_start`, `tiredness`. |
+| `sort` | enum | `newest`, `oldest`, or `title_az`. Default is `newest` when omitted. |
+| `locale` | enum | `en` or `ua`. Optional; when present it must be valid. Used for locale-aware `title_az` collation; ignored for `newest` and `oldest`. |
+
+API rules:
+
+- Requests with no query parameters must preserve the existing response shape and default newest-first order.
+- Supported query parameter values are validated before querying Demo Data. Unsupported `reason`, `sort`, or `locale` values, duplicate single-value parameters, or other malformed supported parameter values return `400 INVALID_DEMO_DATA_QUERY`.
+- Unknown parameter names are ignored for backward compatibility.
+- `newest`: `recordedAt` descending, then catalog order in §6.5, then `id` ascending.
+- `oldest`: `recordedAt` ascending, then catalog order in §6.5, then `id` ascending.
+- `title_az`: visible Task Description in the requested locale A–Z using locale-aware collation, then `recordedAt` descending, then `id` ascending.
+- The endpoint returns all matching entries; no pagination.
+- The endpoint is read-only and returns fictional Demo Data only. Personal entries, Strategy Attempts, Strategy Feedback, and Basic Insights data are never accepted or stored.
 
 Each item in `entries` uses the `ProcrastinationEntry` fields in §6.2 plus an optional `strategyAttempt` object with the `StrategyAttempt` fields in §6.3. There are no write endpoints in the MVP.
 
@@ -193,3 +254,4 @@ These are intentionally not resolved for the MVP:
 - The chart rendering approach and styling beyond the counts and ordering in Story 4.
 - A reset/clear control for browser-stored entries (currently out of scope).
 - Detailed Your Growth metrics and dashboards (described in `docs/features/your-growth.md`, not implemented).
+- Demo Data Explorer pagination, saved searches, and search across Strategy/feedback fields (currently out of scope).

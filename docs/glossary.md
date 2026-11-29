@@ -14,6 +14,7 @@ This glossary defines the key terms used in UNSTUCK. Use these names consistentl
 | Procrastination Reason | A possible reason selected by the user. | A confirmed psychological diagnosis. | `ProcrastinationReason` |
 | Reason Code | A stable identifier for a Procrastination Reason, stored in `procrastinationReason`. | The display label of the Procrastination Reason, which may change. | `procrastinationReason` |
 | Demo Data | Fictional Procrastination Entries and Strategy Attempts loaded from `data/seed.json` for the public demo. | Real user data: no real entries are stored in the public database without authentication. | `data/seed.json` |
+| Demo Data Explorer | The Demo Data section controls for searching, filtering, and sorting fictional Demo Data through the read-only Demo Data API. | `My entries`, Basic Insights, or any personal-data feature. | `DemoDataExplorer` |
 | Owner ID | A stable identifier on stored records, reserved for future User Accounts. | User Account or authentication; in the MVP it is not a security boundary or user isolation. | `ownerId` |
 
 ## 2. Strategies and Feedback
