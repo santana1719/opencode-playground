@@ -87,6 +87,10 @@ describe('Story 1 — Record procrastination', () => {
     const demoData = screen.getByRole('region', { name: 'Demo Data' });
     expect(within(myEntries).getByText('Finish the report')).toBeInTheDocument();
     expect(within(demoData).queryByText('Finish the report')).not.toBeInTheDocument();
+    expect(within(myEntries).getByText('25 Nov 2026, 12:00 UTC')).toHaveAttribute(
+      'datetime',
+      '2026-11-25T12:00:00.000Z',
+    );
 
     const stored = storedEntries();
     expect(stored).toHaveLength(1);
@@ -434,7 +438,10 @@ describe('Story 3 — Evaluate the strategy', () => {
     const myEntries = screen.getByRole('region', { name: 'My entries' });
     expect(within(myEntries).getByText('Saved Strategy Feedback:')).toBeInTheDocument();
     expect(within(myEntries).getAllByText(label).length).toBeGreaterThan(0);
-    expect(within(myEntries).getByText('2026-11-25T12:34:00.000Z')).toBeInTheDocument();
+    expect(within(myEntries).getByText('25 Nov 2026, 12:34 UTC')).toHaveAttribute(
+      'datetime',
+      '2026-11-25T12:34:00.000Z',
+    );
     expect(within(myEntries).queryByRole('button', { name: 'Save feedback' })).not.toBeInTheDocument();
     within(myEntries).getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
     expect(storedAttempts()[0]).toEqual({
@@ -449,7 +456,10 @@ describe('Story 3 — Evaluate the strategy', () => {
     const afterRefresh = screen.getByRole('region', { name: 'My entries' });
     expect(within(afterRefresh).getByText('Saved Strategy Feedback:')).toBeInTheDocument();
     expect(within(afterRefresh).getAllByText(label).length).toBeGreaterThan(0);
-    expect(within(afterRefresh).getByText('2026-11-25T12:34:00.000Z')).toBeInTheDocument();
+    expect(within(afterRefresh).getByText('25 Nov 2026, 12:34 UTC')).toHaveAttribute(
+      'datetime',
+      '2026-11-25T12:34:00.000Z',
+    );
     expect(within(afterRefresh).queryByRole('button', { name: 'Save feedback' })).not.toBeInTheDocument();
     within(afterRefresh).getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
   });

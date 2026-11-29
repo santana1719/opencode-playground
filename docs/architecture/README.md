@@ -54,7 +54,7 @@ Browser ──► Vite dev server (localhost:5173) ──/api/*──► Express
 | State management | Custom React hooks; no Context, reducer or external state library. |
 | Validation | Hand-written helpers in `src/validation.ts`; no validation library. |
 | Forms | Native controlled React forms; no form library. |
-| UI | Semantic HTML and Tailwind utility classes only; no component library. |
+| UI | Semantic HTML and Tailwind 4 utility classes only; shared `@theme` tokens and `@utility` classes in `src/index.css`, no component library. |
 | Reason Frequency chart | Semantic ordered list with Tailwind bars; no chart library or SVG. |
 | Database access | `pg` with raw parameterized SQL; no ORM or query builder. |
 

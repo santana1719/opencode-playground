@@ -2,9 +2,10 @@
 
 ## Frontend (`apps/web`)
 
-- `src/main.tsx` renders `src/App.tsx`, the starter page.
+- `src/main.tsx` renders `src/App.tsx`, the single-page dashboard.
 - `src/api.ts` contains the functions that call the backend.
-- Styling uses Tailwind utility classes (`src/index.css` imports Tailwind).
+- Styling uses Tailwind 4 utility classes. `src/index.css` imports Tailwind and defines the shared `@theme` tokens (`brand`, `canvas`, `ink`, panel shadows) and `@utility` classes (`panel`, `panel-tint`, `primary-button`, `secondary-button`, `form-field`, `field-error`). No component library or new dependency is used.
+- `src/format.ts` formats stored ISO timestamps for display in UTC; `<time dateTime={iso}>` keeps the exact stored value in the markup.
 
 ## Folder structure
 
@@ -20,6 +21,7 @@
 | `src/validation.ts` | Pure validation helpers for form values and stored records, using the exact messages from `docs/requirements.md` and the catalog rules. |
 | `src/types.ts` | Explicit TypeScript types shared across components and helpers. |
 | `src/api.ts` | Fetch functions for backend calls. |
+| `src/format.ts` | Display-only `formatDate`/`formatDateTime` helpers using UTC. |
 | `src/storage.ts` | Browser storage access and the in-memory fallback. |
 | `src/use-personal-data.ts` | Personal entries, Strategy Attempts, storage warnings and the handlers that change them. |
 | `src/use-demo-data.ts` | Demo Data entries and loading/error state, using the fetch functions in `api.ts`. |
@@ -39,7 +41,7 @@ Do not add `features/` folders, a router, Context, a reducer, an external state-
 - Use native controlled forms: `EntryForm.tsx` keeps Task Description, Reason Code and error messages in `useState`; `EntryCard.tsx` keeps the selected Strategy Feedback in `useState` and disables the controls once feedback is recorded. Do not add a form library. `EntryCard.tsx` shows the mapped Strategy display text when an attempt exists, and shows the saved feedback label and recorded date once feedback is recorded; before evaluation it shows neither saved feedback nor a feedback date.
 - Personal `ProcrastinationEntry` and `StrategyAttempt` records live only in browser storage. If storage is unavailable or full, keep them in memory for the current session, show the warning defined in `docs/requirements.md` only once, and send nothing to the API.
 - On load, `storage.ts` calls the pure guards in `validation.ts`: a stored record is used only if its types, UUIDs, catalog codes, mapped Strategy Code, feedback values/dates, unique ids and entry references satisfy the rules in `data-model.md` and `decisions.md`. Skip invalid records and duplicate ids/orphans, show the exact corrupted-data warning, and continue with valid records; see `decisions.md` for the full rule set.
-- `Demo Data` is fictional, read-only and shown in a separate section from `My entries`. Only `My entries` is interactive.
+- `Demo Data` is fictional, read-only and shown in a separate section from `My entries`. Only `My entries` is interactive. Display dates with `src/format.ts` and a `<time>` element; stored timestamps remain ISO 8601 UTC strings.
 - `Basic Insights` shows Reason Frequency from personal entries only; Demo Data is never counted. Render it as a semantic ordered list with the Procrastination Reason display label, the count and a proportional Tailwind bar, ordered by count descending then catalog order. Show the exact empty message from `docs/requirements.md` when there are no personal entries.
 - Handle loading, error and empty states for Demo Data without making personal entries, the form or `Basic Insights` depend on that request; use the exact strings in `docs/requirements.md`.
 - Use function components and hooks, semantic HTML and Tailwind utility classes only; do not add a headless or full component library. Label form fields, keep controls keyboard-usable, design for small screens first with `sm:`/`md:` breakpoints, and verify the layout at 360 × 640 and 1280 × 800 with no horizontal scrolling at either viewport.

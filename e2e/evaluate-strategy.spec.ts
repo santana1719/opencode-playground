@@ -41,7 +41,11 @@ test('evaluates a strategy, saves feedback, and makes it read-only after refresh
   await myEntries.getByRole('button', { name: 'Save feedback' }).click();
 
   await expect(myEntries.getByText('Saved Strategy Feedback: Helped')).toBeVisible();
-  await expect(myEntries.getByText('Feedback recorded: 2026-11-25T12:34:00.000Z')).toBeVisible();
+  await expect(myEntries.getByText('Feedback recorded: 25 Nov 2026, 12:34 UTC')).toBeVisible();
+  await expect(myEntries.getByText('25 Nov 2026, 12:34 UTC')).toHaveAttribute(
+    'datetime',
+    '2026-11-25T12:34:00.000Z',
+  );
   await expect(myEntries.getByRole('button', { name: 'Save feedback' })).toHaveCount(0);
   await expect(myEntries.getByRole('radio')).toHaveCount(3);
   for (const radio of await myEntries.getByRole('radio').all()) {
@@ -60,7 +64,11 @@ test('evaluates a strategy, saves feedback, and makes it read-only after refresh
   await page.reload();
   const afterRefresh = page.getByRole('region', { name: 'My entries' });
   await expect(afterRefresh.getByText('Saved Strategy Feedback: Helped')).toBeVisible();
-  await expect(afterRefresh.getByText('Feedback recorded: 2026-11-25T12:34:00.000Z')).toBeVisible();
+  await expect(afterRefresh.getByText('Feedback recorded: 25 Nov 2026, 12:34 UTC')).toBeVisible();
+  await expect(afterRefresh.getByText('25 Nov 2026, 12:34 UTC')).toHaveAttribute(
+    'datetime',
+    '2026-11-25T12:34:00.000Z',
+  );
   await expect(afterRefresh.getByRole('button', { name: 'Save feedback' })).toHaveCount(0);
 });
 
