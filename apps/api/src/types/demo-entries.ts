@@ -11,6 +11,19 @@ export type ReasonCode =
   | 'not_knowing_where_to_start'
   | 'tiredness';
 
+// Catalog order from docs/requirements.md §6.5 also fixes sort tie-breaks.
+export const reasonCodes = [
+  'feeling_overwhelmed',
+  'fear_of_failure',
+  'low_motivation',
+  'not_knowing_where_to_start',
+  'tiredness',
+] as const satisfies readonly ReasonCode[];
+
+export type DemoLocale = 'en' | 'ua';
+
+export type DemoSort = 'newest' | 'oldest' | 'title_az';
+
 export type StrategyCode =
   | 'break_into_five_minute_step'
   | 'write_imperfect_first_draft'
@@ -68,5 +81,32 @@ export class DemoDataUnavailableError extends Error {
 
   get code(): 'DEMO_DATA_UNAVAILABLE' {
     return 'DEMO_DATA_UNAVAILABLE';
+  }
+}
+
+export const INVALID_DEMO_DATA_QUERY_MESSAGE = 'Invalid Demo Data query.';
+
+export interface InvalidDemoDataQueryErrorResponse {
+  error: {
+    code: 'INVALID_DEMO_DATA_QUERY';
+    message: string;
+  };
+}
+
+export const INVALID_DEMO_DATA_QUERY_ERROR: InvalidDemoDataQueryErrorResponse = {
+  error: {
+    code: 'INVALID_DEMO_DATA_QUERY',
+    message: INVALID_DEMO_DATA_QUERY_MESSAGE,
+  },
+};
+
+export class InvalidDemoDataQueryError extends Error {
+  constructor() {
+    super(INVALID_DEMO_DATA_QUERY_MESSAGE);
+    this.name = 'InvalidDemoDataQueryError';
+  }
+
+  get code(): 'INVALID_DEMO_DATA_QUERY' {
+    return 'INVALID_DEMO_DATA_QUERY';
   }
 }

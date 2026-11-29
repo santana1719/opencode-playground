@@ -15,7 +15,8 @@ function demoResponse(entries: DemoEntry[], status = 200) {
 }
 
 function mockDemoFetch(entries: DemoEntry[] = [], status = 200) {
-  const fetchMock = vi.fn().mockResolvedValue(demoResponse(entries, status));
+  // A fresh Response per call: several Explorer queries can run in one test.
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(demoResponse(entries, status)));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -157,8 +158,8 @@ describe('Story 1 — Record procrastination', () => {
     expect(within(myEntries).getByText(MESSAGES.emptyEntries)).toBeInTheDocument();
     expect(within(demoData).getAllByRole('listitem')).toHaveLength(14);
     expect(within(demoData).queryAllByRole('button')).toHaveLength(0);
-    expect(within(demoData).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(demoData).queryAllByRole('combobox')).toHaveLength(0);
+    expect(within(demoData).queryByRole('textbox', { name: 'Task Description' })).not.toBeInTheDocument();
+    expect(within(demoData).queryByRole('combobox', { name: 'Procrastination Reason' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'My entries', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Demo Data', level: 2 })).toBeInTheDocument();
   });
@@ -592,5 +593,154 @@ describe('Story 4 — Identify patterns', () => {
     expect(within(insights).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       'Low motivation 1',
     ]);
+  });
+});
+
+describe('Story 5 — Explore Demo Data', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  async function settle() {
+    await act(async () => {});
+  }
+
+  function demoRegion() {
+    return screen.getByRole('region', { name: 'Demo Data' });
+  }
+
+  function searchBox() {
+    return within(demoRegion()).getByRole('searchbox', { name: 'Search demo tasks' });
+  }
+
+  function reasonSelect() {
+    return within(demoRegion()).getByRole('combobox', { name: 'Filter by reason' });
+  }
+
+  function sortSelect() {
+    return within(demoRegion()).getByRole('combobox', { name: 'Sort demo tasks' });
+  }
+
+  it('offers Explorer controls only inside the read-only Demo Data section', async () => {
+    const fetchMock = mockDemoFetch(demoEntries(14));
+    await renderApp();
+
+    const demoData = demoRegion();
+    expect(within(demoData).getByRole('searchbox', { name: 'Search demo tasks' })).toBeInTheDocument();
+    expect(within(demoData).getByRole('combobox', { name: 'Filter by reason' })).toBeInTheDocument();
+    expect(within(demoData).getByRole('combobox', { name: 'Sort demo tasks' })).toBeInTheDocument();
+    expect(within(demoData).queryByRole('textbox', { name: 'Task Description' })).not.toBeInTheDocument();
+    expect(within(demoData).queryAllByRole('button')).toHaveLength(0);
+
+    const myEntries = screen.getByRole('region', { name: 'My entries' });
+    expect(within(myEntries).queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/demo/entries', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('sends trimmed search text as the only query parameter', async () => {
+    const fetchMock = mockDemoFetch(demoEntries(14));
+    await renderApp();
+
+    fireEvent.change(searchBox(), { target: { value: '  exam  ' } });
+    await settle();
+
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/demo/entries?q=exam', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('combines the reason filter and oldest sort in one request', async () => {
+    const fetchMock = mockDemoFetch(demoEntries(14));
+    await renderApp();
+
+    fireEvent.change(reasonSelect(), { target: { value: 'fear_of_failure' } });
+    fireEvent.change(sortSelect(), { target: { value: 'oldest' } });
+    await settle();
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/demo/entries?reason=fear_of_failure&sort=oldest',
+      { signal: expect.any(AbortSignal) },
+    );
+  });
+
+  it('sends the active locale for title_az sorting and refetches on locale change', async () => {
+    const fetchMock = mockDemoFetch(demoEntries(14));
+    await renderApp();
+
+    fireEvent.change(sortSelect(), { target: { value: 'title_az' } });
+    await settle();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/demo/entries?sort=title_az&locale=en', {
+      signal: expect.any(AbortSignal),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'UA' }));
+    await settle();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/demo/entries?sort=title_az&locale=ua', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('shows the localized no-results state and clears every filter', async () => {
+    const fetchMock = mockDemoFetch([]);
+    await renderApp();
+
+    fireEvent.change(searchBox(), { target: { value: 'nothing matches' } });
+    fireEvent.change(reasonSelect(), { target: { value: 'tiredness' } });
+    await settle();
+
+    expect(within(demoRegion()).getByText('No demo entries match your search.')).toBeInTheDocument();
+    fireEvent.click(within(demoRegion()).getByRole('button', { name: 'Clear filters' }));
+    await settle();
+
+    expect(searchBox()).toHaveValue('');
+    expect(reasonSelect()).toHaveValue('');
+    expect(sortSelect()).toHaveValue('newest');
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/demo/entries', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('shows the exact Demo Data error state and keeps personal data usable', async () => {
+    mockDemoFetch([], 400);
+    await renderApp();
+
+    expect(within(demoRegion()).getByText(MESSAGES.demoError)).toBeInTheDocument();
+
+    fillForm('Finish the report', 'fear_of_failure');
+    submitForm();
+    expect(storedEntries()).toHaveLength(1);
+    expect(within(screen.getByRole('region', { name: 'My entries' })).getByText('Finish the report')).toBeInTheDocument();
+  });
+
+  it('never sends personal entries or feedback with an Explorer request', async () => {
+    const fetchMock = mockDemoFetch(demoEntries(14));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+          taskDescription: 'Private report',
+          procrastinationReason: 'fear_of_failure',
+          recordedAt: '2026-11-25T12:00:00.000Z',
+          ownerId: 'public_demo',
+        },
+      ]),
+    );
+    await renderApp();
+
+    fireEvent.change(searchBox(), { target: { value: 'exam' } });
+    await settle();
+
+    const lastCall = fetchMock.mock.calls.at(-1);
+    expect(lastCall?.[0]).toBe('/api/demo/entries?q=exam');
+    expect(lastCall?.[1]).toEqual({ signal: expect.any(AbortSignal) });
+    expect(JSON.stringify(lastCall)).not.toContain('Private report');
+    expect(JSON.stringify(lastCall)).not.toContain('taskDescription');
+    expect(JSON.stringify(lastCall)).not.toContain('feedback');
+    expect(
+      within(screen.getByRole('region', { name: 'Basic Insights' })).getAllByRole('listitem'),
+    ).toHaveLength(1);
   });
 });
