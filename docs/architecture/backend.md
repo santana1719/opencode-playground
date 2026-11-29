@@ -10,6 +10,8 @@
 | `src/routes/demo-entries.ts` | Defines the read-only `GET /api/demo/entries` route. No write routes. |
 | `src/repositories/demo-entries.ts` | Repository interface, its `pg` raw-SQL Neon implementation and an in-memory fake for tests. Both read paths convert `Date` values from `TIMESTAMPTZ(3)` columns to the ISO string API shape. |
 | `src/types/demo-entries.ts` | Explicit types shared by the route and repository. |
+| `src/catalog.ts` | Backend mirror of the §6.5 Reason/Strategy mapping used to convert seed labels and dates. |
+| `src/seed-data.ts` | Converts `data/seed.json` into API entities for the seed command and the local Demo Data repository. |
 | `db/001_demo_entries.sql` | Checked-in Demo Data schema, applied manually before `npm run db:seed`; outside the compiled `src/` tree. |
 | `scripts/seed.ts` | Manual `npm run db:seed` command: reads `data/seed.json`, uses its immutable `seedKey` for upserts and a mirror of the §6.5 Reason→Strategy mapping to convert labels to codes and dates to `TIMESTAMPTZ` values. |
 
@@ -27,6 +29,8 @@ There is no service layer and no write route in the MVP. Do not add folders or l
 | --- | --- | --- | --- |
 | GET | `/api/version` | API name and version | `200 { name, version }` |
 | GET | `/api/demo/entries` | Fictional Demo Data from Neon, seeded from `data/seed.json` | `200 { entries }`; `500 { error: { code: "DEMO_DATA_UNAVAILABLE", message: "Could not load Demo Data." } }` |
+
+When `DATABASE_URL` is set the repository reads Neon with `pg`; without it the same read-only fixture is served from `data/seed.json` so local development and end-to-end tests show 14 fictional entries without database setup (see `decisions.md`).
 
 ## API conventions
 

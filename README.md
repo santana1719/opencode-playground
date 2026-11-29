@@ -2,7 +2,7 @@
 
 A starter repository for learning **AI-first development** with [OpenCode](https://opencode.ai) and free AI models.
 
-It gives you a working React + Express app with tests and a configured AI environment, but **no product features**. You come up with your own idea and build it with an AI coding agent: requirements → plan → code → checks → deploy.
+It gives you a working React + Express app with tests and a configured AI environment. The UNSTUCK MVP is built story by story — User Story 1 (Record procrastination) is implemented; Stories 2–4 are still planned.
 
 Everything here is free. You do not need a paid AI subscription.
 
@@ -41,7 +41,7 @@ Details: [docs/development.md](docs/development.md).
 
 ```
 apps/web/        React 19 + Vite + Tailwind CSS frontend
-apps/api/        Express 5 backend (one endpoint: GET /api/version)
+apps/api/        Express 5 backend (GET /api/version and read-only GET /api/demo/entries)
 e2e/             Playwright end-to-end tests
 docs/            requirements.md, architecture/, glossary.md, development.md, guide/
 .opencode/       AI agents (analyst; subagents frontend, backend, reviewer) and commands (/plan-feature, /implement, /verify)

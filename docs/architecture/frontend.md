@@ -26,6 +26,8 @@
 
 Do not add `features/` folders, a router, Context, a reducer, an external state-management library or a component library in the MVP. `App.tsx` calls both hooks and passes values and handlers to components as props.
 
+Story 1 status: `EntryForm`, `MyEntriesSection`, a read-only `EntryCard`, `DemoDataSection`, `use-personal-data.ts` and `use-demo-data.ts` are implemented. `App.tsx` composes `My entries` and `Demo Data` only; `BasicInsights` and the Strategy Suggestion/Feedback controls in `EntryCard` belong to Stories 2–4 and are not built yet.
+
 ## State and data flow
 
 - `use-personal-data.ts` loads personal `ProcrastinationEntry` and `StrategyAttempt` records from `storage.ts` and exposes handlers that create an entry, add a Strategy Attempt and record Strategy Feedback.

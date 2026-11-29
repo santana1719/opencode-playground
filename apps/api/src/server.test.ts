@@ -20,3 +20,12 @@ describe('GET /api/version', () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe('GET /api/demo/entries', () => {
+  it('is mounted as a read-only endpoint', async () => {
+    const response = await request(app).get('/api/demo/entries');
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body.entries)).toBe(true);
+  });
+});

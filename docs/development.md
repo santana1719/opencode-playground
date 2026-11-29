@@ -8,14 +8,23 @@ Practical instructions for running, testing and debugging the project.
 .
 ├── apps/
 │   ├── api/                    Express backend
-│   │   ├── src/server.ts       the whole API (exports `app`)
+│   │   ├── src/server.ts       exports `app`, mounts the read-only API routes
+│   │   ├── src/routes/         HTTP route for Demo Data
+│   │   ├── src/repositories/   Neon `pg` and local seed-backed Demo Data reads
 │   │   ├── src/server.test.ts  API tests (Vitest + Supertest)
-│   │   ├── tsconfig.json       type checking (source + tests)
+│   │   ├── db/                 checked-in Demo Data SQL schema
+│   │   ├── scripts/seed.ts     manual `npm run db:seed`
+│   │   ├── tsconfig.json       type checking (source + scripts + tests)
 │   │   ├── tsconfig.build.json production build (src → dist)
 │   │   └── eslint.config.js
 │   └── web/                    React frontend
-│       ├── src/App.tsx         starter page
+│       ├── src/App.tsx         composes `My entries` and `Demo Data`
+│       ├── src/components/     form, entry card and section components
 │       ├── src/api.ts          functions that call the backend
+│       ├── src/storage.ts      browser-only personal entry storage
+│       ├── src/validation.ts   form and stored-record validation helpers
+│       ├── src/use-personal-data.ts  personal state and storage warnings
+│       ├── src/use-demo-data.ts      Demo Data loading/error state
 │       ├── src/App.test.tsx    component tests (Vitest + React Testing Library)
 │       ├── src/test/setup.ts   test setup (jest-dom matchers, cleanup)
 │       ├── vite.config.ts      Vite, /api proxy and Vitest settings
@@ -72,6 +81,8 @@ This starts both apps together (output is prefixed with `[api]` and `[web]`):
 Both reload automatically when you save a file. Stop them with `Ctrl+C`.
 
 Run only one app: `npm run dev -w apps/api` or `npm run dev -w apps/web`.
+
+With no `DATABASE_URL` set, `GET /api/demo/entries` serves the 14 fictional entries directly from `data/seed.json`. To use Neon instead, set `DATABASE_URL` (see `.env.example`), apply `apps/api/db/001_demo_entries.sql`, then run `npm run db:seed`. Personal entries never leave the browser in either mode.
 
 ## Run the production build
 

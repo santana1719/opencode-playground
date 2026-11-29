@@ -2,6 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Express } from 'express';
+import {
+  createDemoEntriesRepository,
+} from './repositories/demo-entries.ts';
+import {
+  createDemoEntriesRouter,
+  handleDemoDataError,
+} from './routes/demo-entries.ts';
 
 interface PackageInfo {
   name: string;
@@ -23,6 +30,10 @@ app.use(express.json());
 app.get('/api/version', (_request, response) => {
   response.json({ name: packageInfo.name, version: packageInfo.version });
 });
+
+// Fictional Demo Data only. There are no write endpoints for personal data.
+app.use('/api/demo/entries', createDemoEntriesRouter(createDemoEntriesRepository()));
+app.use(handleDemoDataError);
 
 // Production: serve the built frontend (apps/web/dist) from Express, so the whole
 // application runs as one service on one port. Unknown /api routes still return 404,

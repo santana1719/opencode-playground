@@ -12,7 +12,7 @@ This folder records **how** the application is built and **why**. Keep it short 
 
 ## Provided infrastructure
 
-The starter contains infrastructure only, with no product features.
+The starter began as infrastructure only. User Story 1 (Record procrastination) is implemented; Stories 2–4 remain planned.
 
 | Part | Location | Technology |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Browser ──► Vite dev server (localhost:5173) ──/api/*──► Express
 ## Tests
 
 - Unit tests live beside code in `apps/*/src/**/*.test.ts(x)`: Supertest for API routes and React Testing Library with mocked `fetch` for UI.
-- Playwright specs in `e2e/*.spec.ts` cover the four user stories in `docs/requirements.md` end to end: recording a Procrastination Entry with validation and persistence across refresh; getting a Strategy Suggestion, including the storage-unavailable fallback; recording Strategy Feedback and verifying it is read-only after refresh; and Reason Frequency with `Demo Data` loading/error independence. No test sends personal `ProcrastinationEntry` or `StrategyAttempt` data to the API.
+- Playwright specs in `e2e/*.spec.ts` currently cover User Story 1 end to end: recording a Procrastination Entry with validation and persistence across refresh, and `Demo Data` loading/error independence. Stories 2–4 are not implemented yet. No test sends personal `ProcrastinationEntry` or `StrategyAttempt` data to the API.
 
 ## Cross-cutting rules
 

@@ -15,6 +15,24 @@ Add a short entry for every significant decision: new endpoints, data model, sto
 
 Also keep the "API endpoints" section in `docs/architecture/backend.md` up to date.
 
+### 2026-11-29 — Seed-backed Demo Data repository when `DATABASE_URL` is unset
+
+- **Context:** Story 1 requires `GET /api/demo/entries` to show all 14 fixture entries in the local app and end-to-end tests. The recorded Neon decision needs a manually applied migration and seed command against a live database, which is not part of this story's local setup. Without a database, the endpoint would return the error state instead of the required Demo Data list.
+- **Decision:** `createDemoEntriesRepository()` uses the `pg` Neon repository when `DATABASE_URL` is set and a read-only seed repository otherwise. The seed repository maps the same `data/seed.json` fixture through `src/seed-data.ts` to the API entity shape, so local development and Playwright see the 14 fictional entries without database setup. No write path is added in either mode, and personal browser data never reaches this layer. The migration and manual `npm run db:seed` command remain the production setup.
+- **Options considered:** (1) Environment-based repository choice; Story 1 works locally and Neon remains production storage, at the cost of two read implementations. (2) Require a configured Neon database in every environment; faithful to the original decision but blocks Story 1 locally until manual setup. (3) Serve the fixture directly from the frontend; breaks the API contract and separates local from production behavior.
+- **Rationale:** The user asked for Story 1 with the `GET /api/demo/entries` endpoint and its exact loading/error/empty states, while keeping personal data in the browser; a deterministic local fallback satisfies both without new setup steps.
+- **Alternatives:** Option 2 was not chosen because it makes local verification depend on external infrastructure; option 3 was not chosen because the endpoint must be the single Demo Data source.
+- **Consequences:** Local Demo Data is a process-start snapshot of the fixture and is never written to; configured environments read Neon. Tests can assert the 14-entry fixture and the exact `DEMO_DATA_UNAVAILABLE` response without a live database.
+
+### 2026-11-29 — Single backend catalog module for seed import and repository
+
+- **Context:** The earlier mirrored-catalog decision names `apps/web/src/catalog.ts` and `apps/api/scripts/seed.ts`. The new read-only seed repository also needs to convert display labels and date-only values to codes and UTC timestamps.
+- **Decision:** Keep one backend mirror at `apps/api/src/catalog.ts`; `apps/api/src/seed-data.ts` uses it for both the seed command and the seed-backed repository. The frontend `apps/web/src/catalog.ts` remains the other mirror as originally decided.
+- **Options considered:** (1) One backend catalog module imported by both consumers; no third copy, but a file not named in the earlier decision. (2) Duplicate the five-row mapping in the repository; keeps the literal decision but creates a third copy that can drift. (3) Import the web catalog from the API; one source, but a cross-app dependency the architecture rejects.
+- **Rationale:** Two mirrors (web and API) are enough; a third copy of the same fixed rows would only add drift risk.
+- **Alternatives:** Option 2 was not chosen because of drift; option 3 was not chosen because apps must stay independent.
+- **Consequences:** A catalog change must be applied to `docs/requirements.md` §6.5, `apps/web/src/catalog.ts` and `apps/api/src/catalog.ts`. The backend conversion is shared by seeding and local reads.
+
 ### 2026-11-25 — `TIMESTAMPTZ(3)` columns mapped to ISO strings
 
 - **Context:** Review of the earlier SQL schema decision: `recorded_at` and `feedback_recorded_at` were `TEXT` ISO strings to avoid conversion code. `docs/requirements.md` fixes the API/browser representation as UTC ISO 8601 strings with milliseconds, not the physical SQL type, and future date grouping needs real instants.
