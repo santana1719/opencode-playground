@@ -18,6 +18,7 @@ export const MESSAGES = {
     'Personal entries cannot be saved in this browser. Changes will last only until you close this tab.',
   corruptedData: 'Some saved entries could not be read and were skipped.',
   emptyEntries: 'You have no saved entries yet.',
+  insightsEmpty: 'No personal entries yet, so there are no insights to show.',
   demoLoading: 'Loading Demo Data...',
   demoError: 'Could not load Demo Data. Your entries are still available.',
 } as const;

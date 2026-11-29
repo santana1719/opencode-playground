@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
 import { ATTEMPTS_STORAGE_KEY } from './storage.ts';
-import type { DemoEntry, ProcrastinationEntry, StrategyAttempt } from './types.ts';
+import type { DemoEntry, ProcrastinationEntry, ReasonCode, StrategyAttempt } from './types.ts';
 import { isUuid, MESSAGES } from './validation.ts';
 
 const STORAGE_KEY = 'unstuck.personalEntries.v1';
@@ -491,5 +491,96 @@ describe('Story 3 — Evaluate the strategy', () => {
     expect(within(myEntries).getByRole('radio', { name: 'Helped' })).toBeChecked();
 
     expect(storedAttempts()[0]).toEqual(attempt);
+  });
+});
+
+describe('Story 4 — Identify patterns', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  function seedPersonalEntries(reasons: readonly ReasonCode[]): void {
+    const entries: ProcrastinationEntry[] = reasons.map((reason, index) => ({
+      id: `3f2504e0-4f89-41d3-9a0c-0305e82c33${index.toString().padStart(2, '0')}`,
+      taskDescription: `Personal task ${index + 1}`,
+      procrastinationReason: reason,
+      recordedAt: '2026-11-25T12:00:00.000Z',
+      ownerId: 'public_demo',
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  it('counts personal entries only and keeps the chart after a refresh', async () => {
+    mockDemoFetch(demoEntries(14));
+    seedPersonalEntries(['feeling_overwhelmed', 'feeling_overwhelmed', 'tiredness']);
+    const { unmount } = await renderApp();
+
+    function expectPersonalChart() {
+      const insights = screen.getByRole('region', { name: 'Basic Insights' });
+      expect(within(insights).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+        'Feeling overwhelmed 2',
+        'Tiredness 1',
+      ]);
+      expect(within(insights).queryByText('Fear of failure')).not.toBeInTheDocument();
+      expect(within(insights).getAllByRole('img').map((bar) => bar.getAttribute('aria-label'))).toEqual([
+        'Feeling overwhelmed: 2 of 3 personal entries',
+        'Tiredness: 1 of 3 personal entries',
+      ]);
+    }
+
+    expectPersonalChart();
+
+    unmount();
+    await renderApp();
+    expectPersonalChart();
+  });
+
+  it('breaks count ties by catalog order', async () => {
+    mockDemoFetch();
+    seedPersonalEntries(['tiredness', 'low_motivation']);
+    await renderApp();
+
+    const insights = screen.getByRole('region', { name: 'Basic Insights' });
+    expect(within(insights).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Low motivation 1',
+      'Tiredness 1',
+    ]);
+  });
+
+  it('shows the exact empty message with no chart while Demo Data loads successfully', async () => {
+    mockDemoFetch(demoEntries(14));
+    await renderApp();
+
+    const insights = screen.getByRole('region', { name: 'Basic Insights' });
+    expect(screen.getByRole('heading', { name: 'Basic Insights', level: 2 })).toBeInTheDocument();
+    expect(within(insights).getByText(MESSAGES.insightsEmpty)).toBeInTheDocument();
+    expect(within(insights).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Demo Data' })).getAllByRole('listitem')).toHaveLength(14);
+  });
+
+  it('keeps Basic Insights usable while Demo Data is loading', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    seedPersonalEntries(['tiredness']);
+    await renderApp();
+
+    const demoData = screen.getByRole('region', { name: 'Demo Data' });
+    expect(within(demoData).getByText(MESSAGES.demoLoading)).toBeInTheDocument();
+    const insights = screen.getByRole('region', { name: 'Basic Insights' });
+    expect(within(insights).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Tiredness 1',
+    ]);
+  });
+
+  it('keeps Basic Insights usable when the Demo Data request fails', async () => {
+    mockDemoFetch([], 500);
+    seedPersonalEntries(['low_motivation']);
+    await renderApp();
+
+    const demoData = screen.getByRole('region', { name: 'Demo Data' });
+    expect(within(demoData).getByText(MESSAGES.demoError)).toBeInTheDocument();
+    const insights = screen.getByRole('region', { name: 'Basic Insights' });
+    expect(within(insights).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'Low motivation 1',
+    ]);
   });
 });

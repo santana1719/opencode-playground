@@ -12,7 +12,7 @@ This folder records **how** the application is built and **why**. Keep it short 
 
 ## Current implementation
 
-`apps/web` implements Stories 1–3 from `docs/requirements.md`: personal Procrastination Entries and Strategy Attempts stay in browser storage, a personal entry card can create one Strategy Suggestion, and the user can record Strategy Feedback once on that card. Story 4 is still to be added. `apps/api` implements the read-only Demo Data feature: a checked-in SQL schema, an idempotent seed command and `GET /api/demo/entries` behind a router/repository split.
+`apps/web` implements Stories 1–4 from `docs/requirements.md`: personal Procrastination Entries and Strategy Attempts stay in browser storage, a personal entry card can create one Strategy Suggestion, the user can record Strategy Feedback once on that card, and `Basic Insights` shows Reason Frequency from personal entries only. `apps/api` implements the read-only Demo Data feature: a checked-in SQL schema, an idempotent seed command and `GET /api/demo/entries` behind a router/repository split.
 
 | Part | Location | Technology |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Browser ──► Vite dev server (localhost:5173) ──/api/*──► Express
 ## Tests
 
 - Unit tests live beside code in `apps/*/src/**/*.test.ts(x)`: Supertest for API routes and React Testing Library with mocked `fetch` for UI.
-- `e2e/` contains a smoke test for `/api/version` and specs for Stories 1–3. A Playwright spec for Story 4 is still to be added; no test sends personal `ProcrastinationEntry` or `StrategyAttempt` data to the API.
+- `e2e/` contains a smoke test for `/api/version` and specs for Stories 1–4, including the `Basic Insights` chart. No test sends personal `ProcrastinationEntry` or `StrategyAttempt` data to the API.
 
 ## Cross-cutting rules
 

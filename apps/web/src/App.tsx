@@ -1,3 +1,4 @@
+import BasicInsights from './components/BasicInsights.tsx';
 import DemoDataSection from './components/DemoDataSection.tsx';
 import MyEntriesSection from './components/MyEntriesSection.tsx';
 import { useDemoData } from './use-demo-data.ts';
@@ -28,6 +29,7 @@ export default function App() {
           onGetStrategy={personalData.addStrategyAttempt}
           onRecordFeedback={personalData.recordFeedback}
         />
+        <BasicInsights entries={personalData.entries} />
         <DemoDataSection state={demoData} />
       </div>
     </main>
