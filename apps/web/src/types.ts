@@ -42,4 +42,21 @@ export interface DemoEntry extends ProcrastinationEntry {
   strategyAttempt?: StrategyAttempt | null;
 }
 
+export type DemoSort = 'newest' | 'oldest' | 'title_az';
+
+export interface DemoDataQuery {
+  q: string;
+  reason: ReasonCode | '';
+  sort: DemoSort;
+  locale?: Locale;
+}
+
+export type DemoDataQueryPatch = Partial<Pick<DemoDataQuery, 'q' | 'reason' | 'sort'>>;
+
+export const DEFAULT_DEMO_QUERY: DemoDataQuery = {
+  q: '',
+  reason: '',
+  sort: 'newest',
+};
+
 export const OWNER_ID = 'public_demo';

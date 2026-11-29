@@ -1,6 +1,6 @@
 # Demo Data Explorer
 
-> **Status:** in progress — documentation drafted for review; do not implement application code until approved
+> **Status:** implemented — Story 5 is available in the read-only `Demo Data` section; this document remains the feature record
 
 ## 1. Feature Overview
 

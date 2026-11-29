@@ -68,6 +68,16 @@ describe('localization dictionaries', () => {
     );
   });
 
+  it('keeps the exact Demo Data Explorer strings from docs/requirements.md', () => {
+    const en = dictionaries.en.demoData;
+
+    expect(en.searchLabel).toBe('Search demo tasks');
+    expect(en.reasonFilterLabel).toBe('Filter by reason');
+    expect(en.sortLabel).toBe('Sort demo tasks');
+    expect(en.noResults).toBe('No demo entries match your search.');
+    expect(en.clearFilters).toBe('Clear filters');
+  });
+
   it('translates validation messages without changing the English default', () => {
     expect(validateTaskDescription('   ')).toBe(MESSAGES.emptyDescription);
     expect(validateTaskDescription('   ', 'ua')).toBe(

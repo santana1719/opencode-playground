@@ -59,6 +59,15 @@ export interface Dictionary {
     eyebrow: string;
     heading: string;
     description: string;
+    searchLabel: string;
+    reasonFilterLabel: string;
+    sortLabel: string;
+    allReasons: string;
+    sortNewest: string;
+    sortOldest: string;
+    sortTitleAz: string;
+    noResults: string;
+    clearFilters: string;
     noData: string;
     noDataHint: string;
     strategy: string;
@@ -139,6 +148,15 @@ const en: Dictionary = {
     eyebrow: 'Fictional examples',
     heading: 'Demo Data',
     description: 'Fictional tasks with sample reasons and strategies.',
+    searchLabel: 'Search demo tasks',
+    reasonFilterLabel: 'Filter by reason',
+    sortLabel: 'Sort demo tasks',
+    allReasons: 'All reasons',
+    sortNewest: 'Newest',
+    sortOldest: 'Oldest',
+    sortTitleAz: 'Title A–Z',
+    noResults: 'No demo entries match your search.',
+    clearFilters: 'Clear filters',
     noData: 'No examples yet.',
     noDataHint: 'Your own entries are unaffected.',
     strategy: 'Strategy:',
@@ -252,6 +270,15 @@ const ua: Dictionary = {
     eyebrow: 'Вигадані приклади',
     heading: 'Приклади',
     description: 'Вигадані справи з прикладами причин і стратегій.',
+    searchLabel: 'Пошук завдань у прикладах',
+    reasonFilterLabel: 'Фільтрувати за причиною',
+    sortLabel: 'Сортувати приклади',
+    allReasons: 'Усі причини',
+    sortNewest: 'Найновіші',
+    sortOldest: 'Найстаріші',
+    sortTitleAz: 'За назвою А–Я',
+    noResults: 'Жоден приклад не відповідає пошуку.',
+    clearFilters: 'Скинути фільтри',
     noData: 'Прикладів поки немає.',
     noDataHint: 'Ваші записи доступні.',
     strategy: 'Стратегія:',

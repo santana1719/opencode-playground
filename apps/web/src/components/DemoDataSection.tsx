@@ -4,6 +4,7 @@ import { formatDate } from '../format.ts';
 import { translate } from '../i18n.ts';
 import type { Locale } from '../types.ts';
 import type { DemoDataState } from '../use-demo-data.ts';
+import DemoDataExplorerControls from './DemoDataExplorerControls.tsx';
 
 interface DemoDataSectionProps {
   state: DemoDataState;
@@ -12,6 +13,8 @@ interface DemoDataSectionProps {
 
 export default function DemoDataSection({ state, locale = 'en' }: DemoDataSectionProps) {
   const t = translate(locale);
+  const hasFilters =
+    state.query.q.trim() !== '' || state.query.reason !== '' || state.query.sort !== 'newest';
 
   return (
     <section aria-labelledby="demo-data-heading" className="panel p-5 sm:p-6">
@@ -29,6 +32,14 @@ export default function DemoDataSection({ state, locale = 'en' }: DemoDataSectio
           {t.demoData.description}
         </p>
       </div>
+
+      <DemoDataExplorerControls
+        query={state.query}
+        locale={locale}
+        showClear={hasFilters}
+        onQueryChange={state.setQuery}
+        onClearFilters={state.clearFilters}
+      />
 
       {state.status === 'loading' && (
         <div className="mt-5">
@@ -92,11 +103,13 @@ export default function DemoDataSection({ state, locale = 'en' }: DemoDataSectio
               </svg>
             </span>
             <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {t.demoData.noData}
+              {hasFilters ? t.demoData.noResults : t.demoData.noData}
             </p>
-            <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-              {t.demoData.noDataHint}
-            </p>
+            {!hasFilters && (
+              <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+                {t.demoData.noDataHint}
+              </p>
+            )}
           </div>
         ) : (
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">

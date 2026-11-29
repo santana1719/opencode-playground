@@ -136,7 +136,9 @@ test('dark accents, badges and feedback labels meet AA contrast', async ({ page 
   const myEntries = page.getByRole('region', { name: 'Мої записи' });
   const demoData = page.getByRole('region', { name: 'Приклади' });
   await expectAaText(myEntries.getByText('Низька мотивація', { exact: true }).first());
-  await expectAaText(demoData.getByText('Низька мотивація', { exact: true }));
+  await expectAaText(
+    demoData.getByRole('listitem').getByText('Низька мотивація', { exact: true }),
+  );
 
   const interactiveCard = myEntries.locator('article').filter({ hasText: 'Finish the report' });
   await interactiveCard.getByRole('button', { name: 'Отримати стратегію' }).click();

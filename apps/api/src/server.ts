@@ -12,7 +12,11 @@ import {
   createPgDemoEntriesRepository,
   type DemoEntriesRepository,
 } from './repositories/demo-entries.ts';
-import { DEMO_DATA_UNAVAILABLE_ERROR } from './types/demo-entries.ts';
+import {
+  DEMO_DATA_UNAVAILABLE_ERROR,
+  INVALID_DEMO_DATA_QUERY_ERROR,
+  InvalidDemoDataQueryError,
+} from './types/demo-entries.ts';
 
 interface PackageInfo {
   name: string;
@@ -41,12 +45,16 @@ export function createApp(
 
   target.use('/api/demo/entries', createDemoEntriesRouter(repository));
 
-  // The single error handler for the MVP API. The only failure defined by the
-  // contract is Demo Data unavailability, mapped to the exact JSON error shape;
-  // no stack trace or raw error text is exposed.
+  // The single error handler for the MVP API. Invalid Demo Data queries get the
+  // exact 400 contract body; every other failure is Demo Data unavailability.
+  // No stack trace or raw error text is exposed.
   target.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
     if (response.headersSent) {
       next(error);
+      return;
+    }
+    if (error instanceof InvalidDemoDataQueryError) {
+      response.status(400).json(INVALID_DEMO_DATA_QUERY_ERROR);
       return;
     }
     response.status(500).json(DEMO_DATA_UNAVAILABLE_ERROR);

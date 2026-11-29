@@ -161,6 +161,8 @@ describe('language switching', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'UA' }));
+    // Switching locale makes the Demo Data request refetch with the new locale.
+    await act(async () => {});
 
     expect(
       within(screen.getByRole('region', { name: 'Приклади' })).getByText('Прибрати в квартирі'),

@@ -10,8 +10,8 @@ import { useTheme } from './use-theme.ts';
 
 export default function App() {
   const personalData = usePersonalData();
-  const demoData = useDemoData();
   const { locale, setLocale } = useLocale();
+  const demoData = useDemoData(locale);
   const { theme, setTheme } = useTheme();
   const t = translate(locale);
 

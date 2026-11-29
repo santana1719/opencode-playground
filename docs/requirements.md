@@ -1,6 +1,6 @@
 # Product Requirements
 
-> **Status:** draft — MVP implemented; Demo Data Explorer documented for review
+> Status: draft — MVP and Story 5 (Demo Data Explorer) implemented
 
 ## 1. Product overview
 
