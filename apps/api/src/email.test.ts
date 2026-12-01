@@ -11,7 +11,7 @@ const MESSAGE: AuthEmailMessage = {
     email: 'user@example.com',
     name: 'Test User',
   },
-  url: 'https://unstuck-app.online/api/auth/verify-email?token=test-token',
+  url: 'https://unstuck-app.online/api/auth/verify-email?token=test-token&callbackURL=%2F%3Fverified%3D1',
   token: 'test-token',
 };
 
@@ -46,12 +46,14 @@ describe('createResendEmailSender', () => {
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: config.from,
-        to: [MESSAGE.user.email],
-        subject: 'Verify your UNSTUCK email address',
-        text: `Confirm your email address: ${MESSAGE.url}`,
-      }),
+      body: expect.any(String),
+    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toMatchObject({
+      from: config.from,
+      to: [MESSAGE.user.email],
+      subject: 'Verify your UNSTUCK email address',
+      text: `Confirm your email address: ${MESSAGE.url}`,
+      html: expect.stringContaining(`href="${MESSAGE.url.replace('&', '&amp;')}"`),
     });
   });
 
@@ -59,20 +61,25 @@ describe('createResendEmailSender', () => {
     const fetchImpl = createFetchMock(200);
     const sender = createResendEmailSender({ ...config, fetchImpl });
 
-    await sender.sendResetPassword(MESSAGE);
+    const url = 'https://unstuck-app.online/api/auth/reset-password/test-token?callbackURL=%2F%3Freset%3D1';
+    await sender.sendResetPassword({ ...MESSAGE, url });
+    const payload = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
+    expect(payload).toMatchObject({
+      from: config.from,
+      to: [MESSAGE.user.email],
+      subject: 'Reset your UNSTUCK password',
+      text: `Reset your password: ${url}`,
+      html: expect.stringContaining(`href="${url}"`),
+    });
+    expect(payload.html).toContain('>Reset password</a>');
+  });
 
-    expect(fetchImpl).toHaveBeenCalledWith(
-      'https://api.resend.com/emails',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({
-          from: config.from,
-          to: [MESSAGE.user.email],
-          subject: 'Reset your UNSTUCK password',
-          text: `Reset your password: ${MESSAGE.url}`,
-        }),
-      }),
-    );
+  it('rejects non-web links without sending an email', async () => {
+    const fetchImpl = createFetchMock(200);
+    const sender = createResendEmailSender({ ...config, fetchImpl });
+    await expect(sender.sendVerificationEmail({ ...MESSAGE, url: 'javascript:void(0)' }))
+      .rejects.toThrow('Invalid auth email URL.');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('sends account deletion verification email through the Resend REST API', async () => {
