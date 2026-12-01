@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { feedbackCatalog, feedbackLabel, reasonLabel, strategyLabel } from '../catalog.ts';
 import { formatDateTime } from '../format.ts';
 import { translate } from '../i18n.ts';
 import type {
   Locale,
+  PersonalDataState,
   ProcrastinationEntry,
   StrategyAttempt,
   StrategyFeedback,
@@ -14,6 +15,7 @@ interface EntryCardProps {
   entry: ProcrastinationEntry;
   attempt: StrategyAttempt | null;
   onGetStrategy: (entryId: string) => void;
+  onDeleteEntry: PersonalDataState['deleteEntry'];
   onRecordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
   locale?: Locale;
 }
@@ -29,7 +31,7 @@ const feedbackTone: Record<StrategyFeedback, string> = {
 
 function feedbackChoiceClass(selected: boolean, readOnly: boolean): string {
   const base =
-    'relative inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition focus-within:ring-2 focus-within:ring-brand-500/30 focus-within:ring-offset-1 dark:focus-within:ring-brand-400/50 dark:focus-within:ring-offset-slate-900';
+    'relative inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition focus-within:ring-2 focus-within:ring-brand-500/30 focus-within:ring-offset-1 dark:focus-within:ring-brand-400/50 dark:focus-within:ring-offset-slate-900';
 
   if (selected) {
     return `${base} ${readOnly ? 'cursor-default' : 'cursor-pointer'} border-brand-400 bg-brand-50 text-brand-700 ring-1 ring-brand-200 dark:border-brand-400/70 dark:bg-brand-500/15 dark:text-brand-200 dark:ring-brand-400/30`;
@@ -59,6 +61,7 @@ export default function EntryCard({
   entry,
   attempt,
   onGetStrategy,
+  onDeleteEntry,
   onRecordFeedback,
   locale = 'en',
 }: EntryCardProps) {
@@ -69,6 +72,37 @@ export default function EntryCard({
     attempt?.feedback ?? '',
   );
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const deletion = t.entryCard.deletion;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trash = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deletionOpen, setDeletionOpen] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+
+  function closeDeletion() {
+    dialog.current?.close();
+    setDeletionOpen(false);
+    trash.current?.focus();
+  }
+
+  async function confirmDeletion() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      if (await onDeleteEntry(entry.id)) {
+        dialog.current?.close();
+        document.getElementById('task-description')?.focus();
+      } else {
+        setDeleteFailed(true);
+      }
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   function handleFeedbackSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,15 +116,37 @@ export default function EntryCard({
 
   return (
     <article className="panel p-5 transition hover:border-brand-200 hover:shadow-panel-hover dark:hover:border-brand-400/40">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 className="min-w-0 break-words text-base leading-snug font-semibold text-ink">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 flex-1 break-words text-base leading-snug font-semibold text-ink">
           {entry.taskDescription}
         </h3>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 dark:bg-brand-100/15 dark:text-brand-200 dark:ring-brand-400/30">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-          {reasonLabel(entry.procrastinationReason, locale)}
-        </span>
+        <div className="flex min-w-0 max-w-[60%] items-center gap-1.5 sm:gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 dark:bg-brand-100/15 dark:text-brand-200 dark:ring-brand-400/30">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand-500" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{reasonLabel(entry.procrastinationReason, locale)}</span>
+          </span>
+          <button ref={trash} type="button" aria-label={deletion.open} aria-haspopup="dialog"
+            onClick={() => { setDeleteFailed(false); setDeletionOpen(true); dialog.current?.showModal(); cancel.current?.focus(); }}
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:bg-rose-50 focus-visible:text-rose-700 focus-visible:outline-2 focus-visible:outline-rose-600 dark:text-slate-300 dark:hover:bg-rose-500/15 dark:hover:text-rose-200 dark:focus-visible:bg-rose-500/15 dark:focus-visible:text-rose-200 dark:focus-visible:outline-rose-300">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4" aria-hidden="true">
+              <path d="M3 5h14M7 5V3h6v2m2 0-1 12H6L5 5m3 3v6m4-6v6" />
+            </svg>
+          </button>
+        </div>
       </div>
+      <dialog ref={dialog} aria-labelledby={`delete-${entry.id}`} aria-describedby={`delete-description-${entry.id}`}
+        onCancel={event => { event.preventDefault(); if (!deleting) closeDeletion(); }}
+        className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-ink shadow-panel backdrop:bg-slate-950/80 dark:border-slate-600 dark:bg-slate-900">
+        <h4 id={`delete-${entry.id}`} className="font-semibold">{deletion.title}</h4>
+        <p id={`delete-description-${entry.id}`} className="mt-2 text-sm text-slate-600 dark:text-slate-300">{deletion.description}</p>
+        {deletionOpen && <p className="mt-2 text-sm font-medium [overflow-wrap:anywhere]">{entry.taskDescription}</p>}
+        {deleteFailed && <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">{deletion.error}</p>}
+        {deleting && <p role="status" className="mt-3 text-sm">{deletion.pending}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button ref={cancel} type="button" className="secondary-button" disabled={deleting} onClick={closeDeletion}>{deletion.cancel}</button>
+          <button type="button" className="primary-button" disabled={deleting} onClick={() => void confirmDeletion()}>{deletion.confirm}</button>
+        </div>
+      </dialog>
       <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         {t.entryCard.recorded}{' '}
         <time dateTime={entry.recordedAt} className="font-medium text-slate-600 dark:text-slate-300">
@@ -123,7 +179,7 @@ export default function EntryCard({
           </div>
 
           <form onSubmit={handleFeedbackSubmit} className="space-y-3">
-            <fieldset disabled={feedbackRecorded}>
+            <fieldset disabled={feedbackRecorded} className="min-w-0">
               <legend className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {t.entryCard.strategyFeedback}
               </legend>
@@ -154,7 +210,7 @@ export default function EntryCard({
                         aria-hidden="true"
                         className={`pointer-events-none ${feedbackIndicatorClass(selected, feedbackRecorded)}`}
                       />
-                      {feedbackLabel(choice.value, locale)}
+                      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{feedbackLabel(choice.value, locale)}</span>
                     </label>
                   );
                 })}

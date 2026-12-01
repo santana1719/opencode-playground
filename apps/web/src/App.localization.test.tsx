@@ -5,6 +5,8 @@ import type { DemoEntry, ProcrastinationEntry } from './types.ts';
 import { LOCALE_STORAGE_KEY } from './use-locale.ts';
 import { THEME_STORAGE_KEY } from './use-theme.ts';
 
+vi.mock('./auth-api.ts', () => ({ getAuthSession: async () => null }));
+
 const ENTRIES_KEY = 'unstuck.personalEntries.v1';
 
 function mockDemoFetch(entries: DemoEntry[] = []) {

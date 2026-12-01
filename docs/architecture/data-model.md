@@ -1,25 +1,25 @@
 # Data model
 
-This file records the agreed shape of the two stored entities and the physical Neon table and column names for Demo Data. No other storage layout is assumed.
+This file records the agreed shape of the two stored entities, the physical Neon table and column names for Demo Data, the Better Auth identity/session schema and the Phase 2A account-mode personal-data schema. Guest data stays in browser storage; account-mode personal data lives in Neon. No other storage layout is assumed.
 
 ## Stored entities
 
-| Entity | Personal copy | Demo Data copy | Notes |
-| --- | --- | --- | --- |
-| `ProcrastinationEntry` | Browser storage | Neon PostgreSQL | Same shape in both places; fictional Demo Data is seeded from `data/seed.json`. |
-| `StrategyAttempt` | Browser storage | Neon PostgreSQL | At most one Strategy Attempt per Procrastination Entry. |
+| Entity | Guest copy | Account copy | Demo Data copy | Notes |
+| --- | --- | --- | --- | --- |
+| `ProcrastinationEntry` | Browser storage | Neon PostgreSQL | Neon PostgreSQL | Same shape in all places; fictional Demo Data is seeded from `data/seed.json`. |
+| `StrategyAttempt` | Browser storage | Neon PostgreSQL | Neon PostgreSQL | At most one Strategy Attempt per Procrastination Entry. |
 
-Procrastination Reasons and Strategies are predefined values, not stored entities. Personal `ProcrastinationEntry` and `StrategyAttempt` records are never sent to the API or Neon. `ownerId` is always `public_demo` and is not a security boundary.
+Procrastination Reasons and Strategies are predefined values, not stored entities. Guest `ProcrastinationEntry` and `StrategyAttempt` records are never sent to the API or Neon. Account-mode personal records are sent only to authenticated `/api/personal/*` routes and are always filtered by the session user id. Demo Data `ownerId` is `public_demo`; account-mode `ownerId` is the authenticated user id.
 
 ## `ProcrastinationEntry` table
 
 | Field | Type | Required | Validation / rules |
 | --- | --- | --- | --- |
-| `id` | string (UUID) | Yes | Generated on import for Demo Data and locally for personal entries; unique. |
+| `id` | string (UUID) | Yes | Generated on import for Demo Data, locally for guest entries and by the API for account entries; unique. |
 | `taskDescription` | string | Yes | Trimmed before storage; 1–500 characters. Corresponds to `taskDescription` in the seed. |
 | `procrastinationReason` | Reason Code (string) | Yes | Must be one of the catalog values in `docs/requirements.md`. Seed display labels are converted to Reason Codes on import. |
 | `recordedAt` | UTC timestamp (ISO 8601 string with milliseconds) | Yes | Personal entries: creation time. Demo Data: the seed's date-only `recordedOn` at `00:00:00.000Z`. |
-| `ownerId` | Owner ID (string) | Yes | Always `public_demo` in the MVP. Reserved for future User Accounts; not a security boundary. |
+| `ownerId` | Owner ID (string) | Yes | `public_demo` for Demo Data and guest entries; the authenticated user id for account entries. Account isolation comes from `user_id` checks, not this field alone. |
 
 ## `StrategyAttempt` table
 
@@ -35,9 +35,9 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 
 - `ProcrastinationEntry.id` is the unique key for an entry.
 - `StrategyAttempt.id` is the unique key for an attempt.
-- `StrategyAttempt.entryId` references `ProcrastinationEntry.id` and is unique; an entry has zero or one attempt in the MVP.
+- `StrategyAttempt.entryId` references `ProcrastinationEntry.id` and is unique; an entry has zero or one attempt.
 - Reason Codes and Strategy Codes are immutable identifiers; display labels may change only in the UI.
-- `ownerId` prepares the data model for future User Accounts but provides no isolation on its own.
+- Account-mode tables use `user_id` foreign keys and a composite `(user_id, entry_id)` foreign key on attempts; `ownerId` is informational and provides no isolation on its own.
 
 ## Constraints
 
@@ -48,12 +48,12 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 - `feedback` is `helped`, `partially_helped`, `not_helped` or `null`; once recorded it cannot change.
 - `feedbackRecordedAt` is required when `feedback` is not `null` and is `null` otherwise.
 - `recordedAt` and non-null `feedbackRecordedAt` are UTC ISO 8601 strings with milliseconds.
-- `ownerId` is always `public_demo` in the MVP.
+- `ownerId` is `public_demo` for Demo Data and guest entries, and the authenticated user id for account entries.
 - Seed display labels and date-only values are converted on import to stable codes and `00:00:00.000Z` timestamps.
 
 ## Storage edge behavior
 
-- If browser storage is unavailable or full, keep records in memory for the current session, show the warning defined in `docs/requirements.md` only once, and send nothing to the API.
+- Guest mode only: if browser storage is unavailable or full, keep records in memory for the current session, show the warning defined in `docs/requirements.md` only once, and send nothing to the API.
 - If stored data is malformed or missing required fields, skip the invalid records, show the corrupted-data warning, and continue with the valid records. `storage.ts` applies the pure stored-record guards in `apps/web/src/validation.ts` on load; the exact rule set is recorded in `decisions.md`.
 
 ## Browser storage layout
@@ -64,7 +64,7 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 
 ## Database access
 
-Demo Data rows are read from Neon with `pg` and explicit parameterized SQL in the repository; `DATABASE_URL` comes from the environment. No ORM or query builder is used. Personal data is never written to Neon.
+Demo Data rows and authenticated account-mode personal records are read and written with `pg` and explicit parameterized SQL in their repositories; `DATABASE_URL` comes from the environment. No ORM or query builder is used. Guest personal data is never written to Neon.
 
 ## SQL schema (Neon Demo Data)
 
@@ -90,3 +90,26 @@ The schema is defined in the checked-in `apps/api/db/001_demo_entries.sql`, appl
 | `strategy_code` | `TEXT NOT NULL` | Maps to `strategyCode`; Strategy Code mapped from the entry's Reason Code. |
 | `feedback` | `TEXT NULL` | Maps to `feedback`; `helped`, `partially_helped`, `not_helped` or `NULL`, enforced by a database check. |
 | `feedback_recorded_at` | `TIMESTAMPTZ(3) NULL` | Maps to `feedbackRecordedAt`; read as `Date` then converted to an ISO 8601 string with milliseconds by the repository; non-null exactly when `feedback` is non-null, enforced by a database check. |
+
+## SQL schema (Better Auth identity, Phase 1)
+
+`apps/api/db/002_auth.sql` is generated from `apps/api/src/auth-config.ts` and applied manually. It is additive: no Demo Data table, column, fixture or seed behavior changes. Better Auth owns these tables; do not hand-edit their columns. Sessions are database-backed, so they survive Render restarts. Account-mode personal tables are added by the next two migrations.
+
+| Table | Key columns and constraints | Purpose |
+| --- | --- | --- |
+| `user` | `id TEXT PRIMARY KEY`, `email TEXT NOT NULL UNIQUE`, `name TEXT NOT NULL`, `emailVerified BOOLEAN NOT NULL`, `image TEXT NULL`, `createdAt`/`updatedAt TIMESTAMPTZ NOT NULL` | User Account identity. Mandatory verification is enforced in Better Auth options; personal data is not stored here. |
+| `session` | `id TEXT PRIMARY KEY`, `token TEXT NOT NULL UNIQUE`, `userId TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE`, `expiresAt TIMESTAMPTZ NOT NULL`, `ipAddress`/`userAgent TEXT NULL`, index on `userId` | Opaque database-backed session for HttpOnly cookies; seven-day expiry with one-day sliding renewal. |
+| `account` | `id TEXT PRIMARY KEY`, `accountId`/`providerId TEXT NOT NULL`, `userId TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE`, token/scope columns NULL, index on `userId` | Better Auth account records; email/password credentials are stored as a hashed password here by Better Auth. |
+| `verification` | `id TEXT PRIMARY KEY`, `identifier TEXT NOT NULL`, `value TEXT NOT NULL`, `expiresAt TIMESTAMPTZ NOT NULL`, index on `identifier` | Verification and reset tokens used by mandatory email verification, password reset and account deletion. |
+| `rateLimit` | `id TEXT PRIMARY KEY`, `key TEXT NOT NULL UNIQUE`, `count INTEGER NOT NULL`, `lastRequest BIGINT NOT NULL` | Database-backed rate limiting; stricter rules apply to sign-up, sign-in and password-reset requests. |
+
+Phase 1 did not change the browser storage layout: guest `ProcrastinationEntry` and `StrategyAttempt` records remain local to the browser and are never sent to the API or Neon.
+
+## SQL schema (account-mode personal data, Phase 2A)
+
+`apps/api/db/003_personal_entries.sql` and `004_personal_strategy_attempts_and_feedback.sql` are additive and applied manually after `002_auth.sql`. They are used only by authenticated `/api/personal/*` routes; guest mode keeps its browser keys unchanged. `pg` returns `Date` values for the `TIMESTAMPTZ(3)` columns and the repository converts them to ISO strings with milliseconds.
+
+| Table | Key columns and constraints | Purpose |
+| --- | --- | --- |
+| `personal_procrastination_entries` | `id UUID PRIMARY KEY`, `user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE`, `task_description TEXT NOT NULL` (trimmed 1–500), `procrastination_reason TEXT NOT NULL` (catalog check), `recorded_at TIMESTAMPTZ(3) NOT NULL`, `owner_id TEXT NOT NULL CHECK (owner_id = user_id)`, unique `(user_id, id)`, index on `(user_id, recorded_at DESC, id ASC)` | One account-mode personal entry; every query filters by `user_id`. |
+| `personal_strategy_attempts` | `id UUID PRIMARY KEY`, `user_id TEXT NOT NULL`, `entry_id UUID NOT NULL UNIQUE`, `strategy_code TEXT NOT NULL` (catalog check), `feedback TEXT` and `feedback_recorded_at TIMESTAMPTZ(3)` with an all-or-null pair check, composite FK `(user_id, entry_id)` to `personal_procrastination_entries(user_id, id) ON DELETE CASCADE`, index on `(user_id, entry_id)` | At most one mapped Strategy Attempt per owned entry; one-time Strategy Feedback. The composite FK prevents attaching an attempt to another user's entry. |

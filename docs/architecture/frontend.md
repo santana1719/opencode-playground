@@ -38,6 +38,10 @@ Do not add `features/` folders, a router, Context, a reducer, an external state-
 
 ## State and data flow
 
+- Personal entry cards require explicit confirmation before deletion. Guest deletion updates the browser snapshot and removes linked attempts; a failed entry-key write leaves both records intact. Account deletion uses the existing session-scoped DELETE endpoint and updates the dashboard only after success.
+
+- The signed-in `GuestImportPanel` reads the validated guest snapshot from `usePersonalData`. Only explicit confirmation sends entries and attempts to `/api/personal/import`. Success shows the server's counts and reloads the account dashboard; neither success nor failure changes guest storage. Demo Data is independent.
+
 - `use-personal-data.ts` loads personal `ProcrastinationEntry` and `StrategyAttempt` records from `storage.ts` and exposes handlers that create an entry, add a Strategy Attempt and record Strategy Feedback.
 - `use-demo-data.ts` owns the Demo Data Explorer query (`q`, `reason`, `sort`), adds the active `locale` only for `title_az`, aborts stale requests and exposes entries plus loading and error state. No retry action is added in the MVP.
 - `App.tsx` does not implement storage or fetching; it passes hook results to section components. Personal entries, the form and `Basic Insights` do not depend on the Demo Data request.

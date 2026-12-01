@@ -11,6 +11,7 @@ import type {
 } from './types.ts';
 
 export interface Messages {
+  attemptCleanupFailed: string;
   emptyDescription: string;
   tooLongDescription: string;
   missingReason: string;
@@ -25,6 +26,7 @@ export interface Messages {
 
 export interface Dictionary {
   header: {
+    backToTop: string;
     tagline: string;
     privateByDesign: string;
     language: string;
@@ -88,7 +90,66 @@ export interface Dictionary {
     description: string;
     bullets: readonly string[];
   };
+  auth: {
+    guestHeading: string;
+    accountHeading: string;
+    guestHint: string;
+    accountHint: string;
+    signInTitle: string;
+    registerTitle: string;
+    verifyTitle: string;
+    requestResetTitle: string;
+    resetTitle: string;
+    nameLabel: string;
+    emailLabel: string;
+    passwordLabel: string;
+    newPasswordLabel: string;
+    signInAction: string;
+    signUpAction: string;
+    close: string;
+    signOutAction: string;
+    retry: string;
+    createAccountAction: string;
+    resendVerificationAction: string;
+    sendResetAction: string;
+    resetAction: string;
+    forgotPassword: string;
+    haveAccount: string;
+    needAccount: string;
+    registerLink: string;
+    checkEmail: string;
+    emailVerified: string;
+    resetLinkSent: string;
+    passwordReset: string;
+    verifyingSession: string;
+    sessionExpired: string;
+    accountLoading: string;
+    accountLoadError: string;
+    accountSaveError: string;
+    invalidToken: string;
+    tokenExpired: string;
+    unverifiedEmail: string;
+    invalidCredentials: string;
+    userExists: string;
+    rateLimited: string;
+    genericError: string;
+  };
+  guestImport: {
+    heading: string;
+    description: string;
+    snapshot: (entries: number, attempts: number) => string;
+    review: string;
+    confirmation: string;
+    confirm: string;
+    cancel: string;
+    pending: string;
+    success: string;
+    entryResult: (imported: number, skipped: number) => string;
+    attemptResult: (imported: number, skipped: number) => string;
+    error: string;
+  };
   entryCard: {
+    deletion: Record<'open' | 'title' | 'description' | 'cancel' | 'confirm' | 'pending' | 'error', string>;
     recorded: string;
     strategySuggestion: string;
     strategyFeedback: string;
@@ -108,6 +169,7 @@ export interface Dictionary {
 
 const en: Dictionary = {
   header: {
+    backToTop: 'UNSTUCK — back to top',
     tagline: 'A self-reflection tool',
     privateByDesign: 'Local data only',
     language: 'Language',
@@ -182,7 +244,74 @@ const en: Dictionary = {
       'Entries survive a refresh',
     ],
   },
+  auth: {
+    guestHeading: 'Guest mode',
+    accountHeading: 'Account mode',
+    guestHint: 'Guest entries stay in this browser unless you choose to copy them to an account.',
+    accountHint: 'These entries are saved to your account. Local guest entries are untouched.',
+    signInTitle: 'Sign in to your account',
+    registerTitle: 'Create an account',
+    verifyTitle: 'Verify your email',
+    requestResetTitle: 'Reset your password',
+    resetTitle: 'Choose a new password',
+    nameLabel: 'Name',
+    emailLabel: 'Email',
+    passwordLabel: 'Password',
+    newPasswordLabel: 'New password',
+    signInAction: 'Sign in',
+    signUpAction: 'Sign up',
+    close: 'Close authentication dialog',
+    signOutAction: 'Sign out',
+    retry: 'Try again',
+    createAccountAction: 'Create account',
+    resendVerificationAction: 'Resend verification email',
+    sendResetAction: 'Send reset link',
+    resetAction: 'Reset password',
+    forgotPassword: 'Forgot password?',
+    haveAccount: 'Already have an account?',
+    needAccount: 'Need an account?',
+    registerLink: 'Register',
+    checkEmail: 'Check your email to verify your address.',
+    emailVerified: 'Email verified. You can sign in now.',
+    resetLinkSent: 'If this email exists, check your inbox for the reset link.',
+    passwordReset: 'Password reset. You can sign in now.',
+    verifyingSession: 'Checking your session...',
+    sessionExpired: 'Your session has expired. Please sign in again.',
+    accountLoading: 'Loading your account entries...',
+    accountLoadError: 'Could not load your account entries. Your guest entries are still available.',
+    accountSaveError: 'Could not save that change. Please try again.',
+    invalidToken: 'This link is invalid or has expired.',
+    tokenExpired: 'This link has expired. Request a new one.',
+    unverifiedEmail: 'Verify your email before signing in.',
+    invalidCredentials: 'Email or password is incorrect.',
+    userExists: 'An account with this email already exists.',
+    rateLimited: 'Too many attempts. Please try again later.',
+    genericError: 'Something went wrong. Please try again.',
+  },
+  guestImport: {
+    heading: 'Import guest data',
+    description: 'Copy guest records to your signed-in account. The originals stay in this browser.',
+    snapshot: (entries, attempts) => `Procrastination Entries: ${entries}. Strategy Attempts: ${attempts}.`,
+    review: 'Review guest import',
+    confirmation: 'Import these records, including any saved Strategy Feedback?',
+    confirm: 'Confirm import',
+    cancel: 'Cancel',
+    pending: 'Importing guest records…',
+    success: 'Guest import complete.',
+    entryResult: (imported, skipped) => `Procrastination Entries: ${imported} imported, ${skipped} skipped.`,
+    attemptResult: (imported, skipped) => `Strategy Attempts: ${imported} imported, ${skipped} skipped.`,
+    error: 'Could not confirm the import. Your guest records are unchanged. You can try again.',
+  },
   entryCard: {
+    deletion: {
+      open: 'Delete entry',
+      title: 'Delete this entry?',
+      description: 'The entry and any Strategy Attempt and Strategy Feedback will be removed. This cannot be undone.',
+      cancel: 'Cancel',
+      confirm: 'Delete',
+      pending: 'Deleting entry…',
+      error: 'Could not confirm deletion. Please try again.',
+    },
     recorded: 'Recorded',
     strategySuggestion: 'Strategy Suggestion',
     strategyFeedback: 'Strategy Feedback',
@@ -195,6 +324,7 @@ const en: Dictionary = {
     note: 'A simple tool for understanding procrastination.',
   },
   messages: {
+    attemptCleanupFailed: 'The entry was deleted, but its Strategy Attempt could not be removed from browser storage.',
     emptyDescription: 'Enter a task description.',
     tooLongDescription: 'Task description must be 500 characters or fewer.',
     missingReason: 'Choose a procrastination reason.',
@@ -230,6 +360,7 @@ const en: Dictionary = {
 
 const ua: Dictionary = {
   header: {
+    backToTop: 'UNSTUCK — на початок сторінки',
     tagline: 'Інструмент саморефлексії',
     privateByDesign: 'Дані лише локально',
     language: 'Мова',
@@ -304,7 +435,74 @@ const ua: Dictionary = {
       'Записи зберігаються після оновлення',
     ],
   },
+  auth: {
+    guestHeading: 'Гість',
+    accountHeading: 'Обліковий запис',
+    guestHint: 'Гостьові записи залишаються в цьому браузері, доки ви не вирішите скопіювати їх до облікового запису.',
+    accountHint: 'Ці записи зберігаються у вашому обліковому записі. Локальні гостьові записи не змінюються.',
+    signInTitle: 'Увійти до облікового запису',
+    registerTitle: 'Створити обліковий запис',
+    verifyTitle: 'Підтвердьте email',
+    requestResetTitle: 'Скидання пароля',
+    resetTitle: 'Виберіть новий пароль',
+    nameLabel: 'Ім’я',
+    emailLabel: 'Email',
+    passwordLabel: 'Пароль',
+    newPasswordLabel: 'Новий пароль',
+    signInAction: 'Увійти',
+    signUpAction: 'Зареєструватися',
+    close: 'Закрити вікно входу',
+    signOutAction: 'Вийти',
+    retry: 'Спробувати ще раз',
+    createAccountAction: 'Створити обліковий запис',
+    resendVerificationAction: 'Надіслати лист підтвердження',
+    sendResetAction: 'Надіслати посилання',
+    resetAction: 'Скинути пароль',
+    forgotPassword: 'Забули пароль?',
+    haveAccount: 'Вже є обліковий запис?',
+    needAccount: 'Немає облікового запису?',
+    registerLink: 'Зареєструватися',
+    checkEmail: 'Перевірте пошту, щоб підтвердити адресу.',
+    emailVerified: 'Email підтверджено. Тепер ви можете увійти.',
+    resetLinkSent: 'Якщо цей email існує, перевірте пошту для посилання на скидання.',
+    passwordReset: 'Пароль змінено. Тепер ви можете увійти.',
+    verifyingSession: 'Перевірка сеансу...',
+    sessionExpired: 'Термін сеансу минув. Увійдіть знову.',
+    accountLoading: 'Завантаження записів облікового запису...',
+    accountLoadError: 'Не вдалося завантажити записи облікового запису. Гостьові записи доступні.',
+    accountSaveError: 'Не вдалося зберегти зміну. Спробуйте ще раз.',
+    invalidToken: 'Це посилання некоректне або його термін минув.',
+    tokenExpired: 'Термін дії посилання минув. Запитайте нове.',
+    unverifiedEmail: 'Підтвердьте email перед входом.',
+    invalidCredentials: 'Неправильний email або пароль.',
+    userExists: 'Обліковий запис з таким email уже існує.',
+    rateLimited: 'Занадто багато спроб. Спробуйте пізніше.',
+    genericError: 'Щось пішло не так. Спробуйте ще раз.',
+  },
+  guestImport: {
+    heading: 'Імпорт гостьових даних',
+    description: 'Скопіюйте гостьові записи до свого облікового запису. Оригінали залишаться в цьому браузері.',
+    snapshot: (entries, attempts) => `Записи про прокрастинацію: ${entries}. Спроби застосувати стратегію: ${attempts}.`,
+    review: 'Переглянути гостьові записи для імпорту',
+    confirmation: 'Імпортувати ці записи разом зі збереженими відгуками про стратегії?',
+    confirm: 'Підтвердити імпорт',
+    cancel: 'Скасувати',
+    pending: 'Імпортуємо гостьові записи…',
+    success: 'Імпорт гостьових записів завершено.',
+    entryResult: (imported, skipped) => `Записи про прокрастинацію: імпортовано ${imported}, пропущено ${skipped}.`,
+    attemptResult: (imported, skipped) => `Спроби застосувати стратегію: імпортовано ${imported}, пропущено ${skipped}.`,
+    error: 'Не вдалося підтвердити імпорт. Гостьові записи не змінено. Можете спробувати ще раз.',
+  },
   entryCard: {
+    deletion: {
+      open: 'Видалити запис',
+      title: 'Видалити цей запис?',
+      description: 'Запис, спробу застосувати стратегію та відгук буде видалено. Цю дію не можна скасувати.',
+      cancel: 'Скасувати',
+      confirm: 'Видалити',
+      pending: 'Видаляємо запис…',
+      error: 'Не вдалося підтвердити видалення. Спробуйте ще раз.',
+    },
     recorded: 'Записано',
     strategySuggestion: 'Пропозиція стратегії',
     strategyFeedback: 'Відгук про стратегію',
@@ -317,6 +515,7 @@ const ua: Dictionary = {
     note: 'Простий інструмент для розуміння прокрастинації.',
   },
   messages: {
+    attemptCleanupFailed: 'Запис видалено, але не вдалося видалити спробу застосувати стратегію зі сховища браузера.',
     emptyDescription: 'Введіть опис справи.',
     tooLongDescription: 'Опис справи має бути не довший за 500 символів.',
     missingReason: 'Виберіть причину прокрастинації.',

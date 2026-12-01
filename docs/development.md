@@ -9,10 +9,23 @@ Practical instructions for running, testing and debugging the project.
 ├── apps/
 │   ├── api/                             Express backend
 │   │   ├── db/001_demo_entries.sql      Demo Data schema (applied manually)
+│   │   ├── db/002_auth.sql              Better Auth schema (generated, applied manually)
+│   │   ├── db/003_personal_entries.sql  account-mode entries (applied manually)
+│   │   ├── db/004_personal_strategy_attempts_and_feedback.sql  attempts/feedback
 │   │   ├── scripts/seed.ts              manual Demo Data import
+│   │   ├── scripts/generate-auth-schema.ts  offline auth schema generator
 │   │   ├── src/server.ts                Express app (exports `app` and `createApp`)
+│   │   ├── src/auth-config.ts           typed Better Auth options
+│   │   ├── src/auth.ts                  production/test auth instances
+│   │   ├── src/email.ts                 Resend delivery and no-op test sender
+│   │   ├── src/catalog.ts               backend Reason→Strategy mapping
+│   │   ├── src/auth-session.ts          Better Auth session reader for Express
+│   │   ├── src/http-error.ts            typed JSON API errors
+│   │   ├── src/personal-validation.ts   personal-data request validation
 │   │   ├── src/server.test.ts           API tests (Vitest + Supertest)
-│   │   ├── src/routes/                  /api/demo/entries route
+│   │   ├── src/auth-integration.test.ts Better Auth + Express tests
+│   │   ├── src/personal-*.test.ts       personal CRUD, validation and isolation tests
+│   │   ├── src/routes/                  Demo Data and /api/personal routes
 │   │   ├── src/repositories/            pg repository and in-memory fake
 │   │   ├── src/types/                   shared Demo Data types
 │   │   ├── tsconfig.json                type checking (source, tests and scripts)
@@ -90,7 +103,7 @@ npm start
 
 ## Demo Data (Neon)
 
-Demo Data is fictional and lives only in Neon. Personal Procrastination Entries, Strategy Attempts and Strategy Feedback stay in the browser; neither the app nor the seed script sends them to the API or the database.
+Demo Data is fictional and lives only in Neon. Guest Procrastination Entries, Strategy Attempts and Strategy Feedback stay in the browser and are never sent to the API or database. Authenticated account-mode records use the `/api/personal/*` endpoints; no frontend account UI or guest import is implemented yet.
 
 ### Configure the database
 
@@ -102,13 +115,38 @@ cp .env.example .env
 
 `npm run db:seed`, `npm run dev -w apps/api` and `npm start` load the root `.env` automatically when it exists. You can also export `DATABASE_URL` in your shell instead. In PowerShell, use `Copy-Item .env.example .env` and `$env:DATABASE_URL` for shell commands.
 
+### Authentication configuration
+
+Phase 1 adds these environment variables to `.env.example`:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Same Neon connection used by Demo Data and the Better Auth identity tables. |
+| `BETTER_AUTH_SECRET` | Random secret of at least 32 characters; generate one for each deployment. |
+| `BETTER_AUTH_URL` | Exact browser origin: `http://localhost:5173` in development, `https://unstuck-app.online` in production. Also the sole trusted origin. |
+| `RESEND_API_KEY` | Resend REST API key for verification, reset and deletion emails. |
+| `EMAIL_FROM` | Verified Resend sender, for example `UNSTUCK <no-reply@example.com>`. |
+
+Never commit `.env`. Better Auth cookies are HttpOnly and `SameSite=Lax`; they are Secure when `BETTER_AUTH_URL` uses HTTPS. No auth token is stored in localStorage. Tests never read these secrets: they use an in-memory adapter and mocked email sender.
+
 ### Apply the schema and seed
 
-The schema is checked in but is **not** applied on startup. Apply it manually once before seeding (using `psql` or the Neon SQL editor):
+The schemas are checked in but are **not** applied on startup. Apply them manually (using `psql` or the Neon SQL editor), in order: `001_demo_entries.sql` before seeding, `002_auth.sql` before deploying code that uses Better Auth, and `003_personal_entries.sql` plus `004_personal_strategy_attempts_and_feedback.sql` before using authenticated personal-data endpoints. These files are additive and must never be applied automatically by tests or implementation commands:
 
 ```bash
 psql "$DATABASE_URL" -f apps/api/db/001_demo_entries.sql
+psql "$DATABASE_URL" -f apps/api/db/002_auth.sql
+psql "$DATABASE_URL" -f apps/api/db/003_personal_entries.sql
+psql "$DATABASE_URL" -f apps/api/db/004_personal_strategy_attempts_and_feedback.sql
 ```
+
+Regenerate `002_auth.sql` after changing auth options with:
+
+```bash
+node apps/api/scripts/generate-auth-schema.ts
+```
+
+The generator uses Kysely's `DummyDriver`, writes only the local SQL file and does not connect to a database or apply a migration.
 
 Then, from the repository root:
 

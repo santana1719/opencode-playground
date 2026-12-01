@@ -12,7 +12,7 @@ This folder records **how** the application is built and **why**. Keep it short 
 
 ## Current implementation
 
-`apps/web` implements Stories 1–5 from `docs/requirements.md`: personal Procrastination Entries and Strategy Attempts stay in browser storage, a personal entry card can create one Strategy Suggestion, the user can record Strategy Feedback once on that card, `Basic Insights` shows Reason Frequency from personal entries only, and the read-only `Demo Data` section implements the `Demo Data Explorer` with search, Procrastination Reason filtering and locale-aware sorting. The single-page UI offers EN/UA localization, shared EN/UA translations for the 14 fictional Demo Data titles, and a light/dark theme with persisted preferences. `apps/api` implements the read-only Demo Data feature: a checked-in SQL schema, an idempotent seed command and `GET /api/demo/entries` with validated optional query parameters behind a router/repository split.
+`apps/web` implements Stories 1–5 from `docs/requirements.md`: personal Procrastination Entries and Strategy Attempts stay in browser storage, a personal entry card can create one Strategy Suggestion, the user can record Strategy Feedback once on that card, `Basic Insights` shows Reason Frequency from personal entries only, and the read-only `Demo Data` section implements the `Demo Data Explorer` with search, Procrastination Reason filtering and locale-aware sorting. The single-page UI offers EN/UA localization, shared EN/UA translations for the 14 fictional Demo Data titles, and a light/dark theme with persisted preferences. `apps/api` implements the read-only Demo Data feature: a checked-in SQL schema, an idempotent seed command and `GET /api/demo/entries` with validated optional query parameters behind a router/repository split. Phase 1 adds a Better Auth identity foundation: email/password registration with mandatory verification, database-backed sessions, HttpOnly cookies, rate limiting, Resend email delivery and additive auth schema. Phase 2A adds authenticated personal-data CRUD endpoints with per-user isolation and CSRF protection; account UI, guest import and account-mode frontend persistence remain Phase 2B.
 
 | Part | Location | Technology |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Browser ──► Vite dev server (localhost:5173) ──/api/*──► Express
 
 ## Cross-cutting rules
 
-- **Personal data boundary:** Personal `ProcrastinationEntry` and `StrategyAttempt` records stay in browser storage and are never sent to an API or Neon. Neon holds fictional Demo Data only; the API is read-only.
+- **Personal data boundary:** Guest personal `ProcrastinationEntry` and `StrategyAttempt` records still stay in browser storage. Phase 2A adds account-mode personal records under authenticated `/api/personal/*` routes in Neon; every query is scoped to the session user. Neon also holds fictional Demo Data and Better Auth identity/session tables. Frontend account UI and guest import are not implemented yet.
 - **Errors:** API endpoints return JSON errors with the status codes defined by the contract. An invalid Demo Data query is `400 { error: { code: "INVALID_DEMO_DATA_QUERY", message: "Invalid Demo Data query." } }`; Demo Data unavailability is `500 { error: { code: "DEMO_DATA_UNAVAILABLE", message: "Could not load Demo Data." } }`. See `backend.md` for endpoint conventions.
 - **Validation:** Validate form input before storing it; validate all supported Demo Data query parameters before reading Demo Data. The fixed validation rules and exact UI messages are in `docs/requirements.md`. Procrastination Reasons and Strategies come only from the predefined catalog.
 - **Preferences:** UI language and theme use `unstuck.locale.v1` and `unstuck.theme.v1` in localStorage. English is the default; the saved theme wins over the system color scheme. These keys are separate from personal-data storage and never hold entries or attempts.
@@ -59,6 +59,7 @@ Browser ──► Vite dev server (localhost:5173) ──/api/*──► Express
 | Localization | Typed EN/UA dictionaries in `src/i18n.ts` passed as `locale` props, plus shared `data/demo-titles.json` read by both apps' `src/demo-titles.ts`; no localization library. |
 | Theme | `use-theme.ts` plus an early `index.html` script and a segmented sun/moon control in `SiteHeader.tsx`; system preference until an explicit localStorage choice exists. |
 | Reason Frequency chart | Semantic ordered list with Tailwind bars; no chart library or SVG. |
+| Authentication | `better-auth` with database-backed sessions, HttpOnly cookies, mandatory email verification and Resend REST delivery; no hand-written password hashing or session tokens. |
 | Database access | `pg` with raw parameterized SQL; no ORM or query builder. |
 
 Each choice is recorded in `decisions.md`.

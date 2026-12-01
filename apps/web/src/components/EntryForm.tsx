@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { reasonCatalog } from '../catalog.ts';
 import { translate } from '../i18n.ts';
-import type { Locale, ReasonCode } from '../types.ts';
+import type { Locale, PersonalDataState } from '../types.ts';
 import { isReasonCode, validateTaskDescription } from '../validation.ts';
 
 interface EntryFormProps {
-  onAddEntry: (taskDescription: string, reason: ReasonCode) => void;
+  onAddEntry: PersonalDataState['addEntry'];
   locale?: Locale;
 }
 
@@ -16,7 +16,7 @@ export default function EntryForm({ onAddEntry, locale = 'en' }: EntryFormProps)
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [reasonError, setReasonError] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextDescriptionError = validateTaskDescription(description, locale);
@@ -26,14 +26,15 @@ export default function EntryForm({ onAddEntry, locale = 'en' }: EntryFormProps)
 
     if (nextDescriptionError || !isReasonCode(reason)) return;
 
-    onAddEntry(description.trim(), reason);
+    const result = onAddEntry(description.trim(), reason);
+    if (!(typeof result === 'boolean' ? result : await result)) return;
     setDescription('');
     setReason('');
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+    <form onSubmit={handleSubmit} noValidate className="@container space-y-5">
+      <div className="grid gap-4 @min-[38rem]:grid-cols-2 @min-[38rem]:items-start">
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2">
             <label

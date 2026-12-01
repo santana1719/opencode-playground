@@ -2,7 +2,7 @@ import { translate, warningMessage } from '../i18n.ts';
 import type {
   Locale,
   ProcrastinationEntry,
-  ReasonCode,
+  PersonalDataState,
   StrategyAttempt,
   StrategyFeedback,
   WarningKey,
@@ -14,10 +14,12 @@ interface MyEntriesSectionProps {
   entries: ProcrastinationEntry[];
   attempts: StrategyAttempt[];
   warnings: readonly WarningKey[];
-  onAddEntry: (taskDescription: string, reason: ReasonCode) => void;
+  onAddEntry: PersonalDataState['addEntry'];
+  onDeleteEntry: PersonalDataState['deleteEntry'];
   onGetStrategy: (entryId: string) => void;
   onRecordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
   locale?: Locale;
+  description?: string;
 }
 
 export default function MyEntriesSection({
@@ -25,8 +27,10 @@ export default function MyEntriesSection({
   attempts,
   warnings,
   onAddEntry,
+  onDeleteEntry,
   onGetStrategy,
   onRecordFeedback,
+  description,
   locale = 'en',
 }: MyEntriesSectionProps) {
   const t = translate(locale);
@@ -45,7 +49,7 @@ export default function MyEntriesSection({
             {t.myEntries.heading}
           </h2>
           <p className="mt-1.5 text-sm leading-6 text-slate-500 dark:text-slate-400">
-            {t.myEntries.description}
+            {description ?? t.myEntries.description}
           </p>
         </div>
         {entries.length > 0 && (
@@ -136,6 +140,7 @@ export default function MyEntriesSection({
                 entry={entry}
                 attempt={attempts.find((attempt) => attempt.entryId === entry.id) ?? null}
                 onGetStrategy={onGetStrategy}
+                onDeleteEntry={onDeleteEntry}
                 onRecordFeedback={onRecordFeedback}
                 locale={locale}
               />

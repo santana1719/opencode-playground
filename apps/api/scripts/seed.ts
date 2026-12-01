@@ -2,40 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
+import { reasonCatalog, type ReasonLabel } from '../src/catalog.ts';
+
+export { reasonCatalog };
 
 type StrategyFeedback = 'helped' | 'partially_helped' | 'not_helped' | null;
 type OwnerId = 'public_demo';
 
-// Mirrors the Reason -> Strategy mapping in docs/requirements.md §6.5.
-export const reasonCatalog = {
-  'Feeling overwhelmed': {
-    reasonCode: 'feeling_overwhelmed',
-    strategyLabel: 'Break the task into a five-minute step',
-    strategyCode: 'break_into_five_minute_step',
-  },
-  'Fear of failure': {
-    reasonCode: 'fear_of_failure',
-    strategyLabel: 'Write an imperfect first draft',
-    strategyCode: 'write_imperfect_first_draft',
-  },
-  'Low motivation': {
-    reasonCode: 'low_motivation',
-    strategyLabel: 'Commit to just two minutes',
-    strategyCode: 'commit_to_two_minutes',
-  },
-  'Not knowing where to start': {
-    reasonCode: 'not_knowing_where_to_start',
-    strategyLabel: 'Write down the first concrete action',
-    strategyCode: 'write_down_first_concrete_action',
-  },
-  Tiredness: {
-    reasonCode: 'tiredness',
-    strategyLabel: 'Take a short restorative break',
-    strategyCode: 'take_short_restorative_break',
-  },
-} as const;
-
-type ReasonLabel = keyof typeof reasonCatalog;
 type ReasonCode = (typeof reasonCatalog)[ReasonLabel]['reasonCode'];
 type StrategyCode = (typeof reasonCatalog)[ReasonLabel]['strategyCode'];
 

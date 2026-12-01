@@ -2,6 +2,9 @@ import { translate } from '../i18n.ts';
 import type { Locale, Theme } from '../types.ts';
 
 interface SiteHeaderProps {
+  auth?: { onOpen: (view: 'signIn' | 'register') => void }
+    | { email: string; signingOut: boolean; onSignOut: () => Promise<void> };
+  modeLabel?: string;
   locale: Locale;
   onLocaleChange: (locale: Locale) => void;
   theme: Theme;
@@ -46,18 +49,21 @@ export default function SiteHeader({
   onLocaleChange,
   theme,
   onThemeChange,
+  modeLabel,
+  auth,
 }: SiteHeaderProps) {
   const t = translate(locale);
   const languages: readonly Locale[] = ['en', 'ua'];
   const themes: readonly Theme[] = ['light', 'dark'];
 
   return (
-    <header className="border-b border-slate-200/70 bg-white/70 backdrop-blur-sm dark:border-slate-600/70 dark:bg-slate-950/70">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
+    <header id="site-header" className="border-b border-slate-200/70 bg-white/70 backdrop-blur-sm dark:border-slate-600/70 dark:bg-slate-950/70">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:px-8">
+        <a href="#site-header" aria-label={t.header.backToTop}
+          className="flex w-52 max-w-full min-w-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:gap-3">
           <span
             aria-hidden="true"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/30 dark:shadow-brand-400/20"
+            className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/30 sm:size-10 dark:shadow-brand-400/20"
           >
             <svg
               viewBox="0 0 24 24"
@@ -75,12 +81,12 @@ export default function SiteHeader({
           </span>
           <div className="min-w-0">
             <p className="text-sm font-extrabold tracking-[0.18em] text-ink uppercase">UNSTUCK</p>
-            <p className="truncate text-xs text-slate-500 dark:text-slate-400">{t.header.tagline}</p>
+            <p className="text-xs text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">{t.header.tagline}</p>
           </div>
-        </div>
+        </a>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 sm:inline-flex dark:border-slate-600 dark:bg-slate-900/70 dark:text-slate-300">
+        <div className="flex items-center gap-2">
+          {modeLabel && <span className="hidden w-48 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 sm:inline-flex dark:border-slate-600 dark:bg-slate-900/70 dark:text-slate-300">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -95,8 +101,8 @@ export default function SiteHeader({
               <rect x="4" y="10" width="16" height="11" rx="2" />
               <path d="M8 10V7a4 4 0 0 1 8 0v3" />
             </svg>
-            {t.header.privateByDesign}
-          </span>
+            {modeLabel}
+          </span>}
 
           <div
             role="group"
@@ -107,7 +113,7 @@ export default function SiteHeader({
               <button
                 key={code}
                 type="button"
-                onClick={() => onLocaleChange(code)}
+                onClick={() => { if (locale !== code) onLocaleChange(code); }}
                 aria-pressed={locale === code}
                 title={code === 'en' ? t.header.english : t.header.ukrainian}
                 className={`grid h-[26px] flex-1 place-items-center rounded-full text-xs font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 dark:focus-visible:ring-brand-400/45 ${
@@ -132,7 +138,7 @@ export default function SiteHeader({
                 <button
                   key={option}
                   type="button"
-                  onClick={() => onThemeChange(option)}
+                  onClick={() => { if (theme !== option) onThemeChange(option); }}
                   aria-label={label}
                   aria-pressed={theme === option}
                   title={label}
@@ -148,6 +154,19 @@ export default function SiteHeader({
             })}
           </div>
         </div>
+        {auth && <div className="col-span-full grid w-full max-w-72 grid-cols-2 items-center gap-2 justify-self-end lg:col-span-1 lg:w-72">
+          {'onOpen' in auth ? (
+            <>
+              <button type="button" aria-haspopup="dialog" className="secondary-button px-2" onClick={() => auth.onOpen('signIn')}>{t.auth.signInAction}</button>
+              <button type="button" aria-haspopup="dialog" className="primary-button px-2" onClick={() => auth.onOpen('register')}>{t.auth.signUpAction}</button>
+            </>
+          ) : (
+            <>
+              <span title={auth.email} className="min-w-0 truncate text-right text-xs text-slate-600 dark:text-slate-300">{auth.email}</span>
+              <button type="button" className="secondary-button" disabled={auth.signingOut} onClick={() => void auth.onSignOut()}>{t.auth.signOutAction}</button>
+            </>
+          )}
+        </div>}
       </div>
     </header>
   );

@@ -1,10 +1,14 @@
-// Explicit types shared across the frontend. Personal records stay in the browser.
+// Explicit types shared across guest, account, and Demo Data views.
 
 export type Locale = 'en' | 'ua';
 
 export type Theme = 'light' | 'dark';
 
-export type WarningKey = 'storageUnavailable' | 'corruptedData';
+export type WarningKey = 'storageUnavailable' | 'corruptedData' | 'attemptCleanupFailed';
+
+export type PersonalDataStatus = 'ready' | 'loading' | 'error';
+
+export type PersonalDataErrorKey = 'accountLoadError' | 'accountSaveError' | 'sessionExpired';
 
 export type ReasonCode =
   | 'feeling_overwhelmed'
@@ -60,3 +64,16 @@ export const DEFAULT_DEMO_QUERY: DemoDataQuery = {
 };
 
 export const OWNER_ID = 'public_demo';
+
+export interface PersonalDataState {
+  entries: ProcrastinationEntry[];
+  attempts: StrategyAttempt[];
+  warnings: WarningKey[];
+  status: PersonalDataStatus;
+  saving?: boolean;
+  error: PersonalDataErrorKey | null;
+  addEntry: (taskDescription: string, reason: ReasonCode) => boolean | Promise<boolean>;
+  deleteEntry: (entryId: string) => boolean | Promise<boolean>;
+  addStrategyAttempt: (entryId: string) => boolean | Promise<boolean>;
+  recordFeedback: (entryId: string, feedback: StrategyFeedback) => boolean | Promise<boolean>;
+}

@@ -5,6 +5,10 @@ import { ATTEMPTS_STORAGE_KEY } from './storage.ts';
 import type { DemoEntry, ProcrastinationEntry, ReasonCode, StrategyAttempt } from './types.ts';
 import { isUuid, MESSAGES } from './validation.ts';
 
+// The five guest stories run with a confirmed anonymous session; fetch below
+// still records every Demo Data or personal-data request.
+vi.mock('./auth-api.ts', () => ({ getAuthSession: async () => null }));
+
 const STORAGE_KEY = 'unstuck.personalEntries.v1';
 
 function demoResponse(entries: DemoEntry[], status = 200) {

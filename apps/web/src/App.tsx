@@ -1,15 +1,28 @@
+import { useState } from 'react';
 import BasicInsights from './components/BasicInsights.tsx';
+import AuthPanel from './components/AuthPanel.tsx';
+import GuestImportPanel from './components/GuestImportPanel.tsx';
 import DemoDataSection from './components/DemoDataSection.tsx';
 import MyEntriesSection from './components/MyEntriesSection.tsx';
 import SiteHeader from './components/SiteHeader.tsx';
 import { translate } from './i18n.ts';
-import { useDemoData } from './use-demo-data.ts';
+import { useDemoData, type DemoDataState } from './use-demo-data.ts';
+import { useAuth } from './use-auth.ts';
+import { useAccountData } from './use-account-data.ts';
+import type { Locale, PersonalDataState } from './types.ts';
 import { useLocale } from './use-locale.ts';
 import { usePersonalData } from './use-personal-data.ts';
 import { useTheme } from './use-theme.ts';
 
 export default function App() {
   const personalData = usePersonalData();
+  const auth = useAuth();
+  const [authOpen, setAuthOpen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('verified') || params.has('reset');
+  });
+  const [signingOut, setSigningOut] = useState(false);
+  const [reload, setReload] = useState(0);
   const { locale, setLocale } = useLocale();
   const demoData = useDemoData(locale);
   const { theme, setTheme } = useTheme();
@@ -19,8 +32,19 @@ export default function App() {
     <div className="min-h-screen">
       <SiteHeader
         locale={locale}
+        auth={auth.status === 'loading' ? undefined : auth.user ? {
+          email: auth.user.email,
+          signingOut,
+          onSignOut: async () => {
+            setSigningOut(true);
+            try { await auth.signOut(); } finally { setSigningOut(false); }
+          },
+        } : {
+          onOpen: (view) => { auth.setView(view); setAuthOpen(true); },
+        }}
         onLocaleChange={setLocale}
         theme={theme}
+        modeLabel={auth.user ? t.auth.accountHeading : auth.status === 'loading' ? t.auth.verifyingSession : undefined}
         onThemeChange={setTheme}
       />
 
@@ -57,22 +81,85 @@ export default function App() {
           ))}
         </ol>
 
+        {authOpen && auth.status !== 'loading' && (!auth.user || auth.view === 'resetPassword') ? (
+          <AuthPanel auth={auth} locale={locale} onClose={() => setAuthOpen(false)} />
+        ) : auth.error && (
+          <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">{t.auth[auth.error]}</p>
+        )}
+        {auth.user && personalData.entries.length > 0 && (
+          <GuestImportPanel key={auth.user.id} locale={locale}
+            entries={personalData.entries} attempts={personalData.attempts}
+            onImported={() => setReload(value => value + 1)} onSessionExpired={auth.expireSession} />
+        )}
+        {auth.user ? (
+          <AccountDashboard key={`${auth.user.id}:${reload}`} locale={locale} demoData={demoData}
+            expire={auth.expireSession} retry={() => setReload(value => value + 1)} />
+        ) : auth.status === 'guest' ? (
+          <Dashboard locale={locale} demoData={demoData} personalData={personalData} />
+        ) : <DemoDataSection state={demoData} locale={locale} />}
+      </main>
+      <footer className="border-t border-slate-200/70 bg-white/50 dark:border-slate-600/70 dark:bg-slate-950/50">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 dark:text-slate-400 sm:px-6 lg:px-8">
+          <p className="font-semibold tracking-wide text-slate-600 dark:text-slate-300">UNSTUCK</p>
+          <p>{t.footer.note}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+interface DashboardProps {
+  locale: Locale;
+  demoData: DemoDataState;
+}
+
+function AccountDashboard({ expire, retry, ...props }: DashboardProps & {
+  expire: () => void;
+  retry: () => void;
+}) {
+  const data = useAccountData(expire);
+  const t = translate(props.locale);
+  if (data.status !== 'ready') return (
+    <div className="mt-5 space-y-5">
+      <section className="panel p-5" aria-label={t.myEntries.heading}>
+        {data.status === 'loading' ? <p role="status">{t.auth.accountLoading}</p> : <>
+          <p role="alert">{t.auth.accountLoadError}</p>
+          <button onClick={retry} className="secondary-button mt-3">{t.auth.retry}</button>
+        </>}
+      </section>
+      <DemoDataSection state={props.demoData} locale={props.locale} />
+    </div>
+  );
+  return <Dashboard {...props} personalData={data} account />;
+}
+
+function Dashboard({ locale, demoData, personalData, account }: DashboardProps & {
+  personalData: PersonalDataState;
+  account?: boolean;
+}) {
+  const t = translate(locale);
+  return (
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">
+            {personalData.error && <p role="alert" className="panel p-4">{t.auth[personalData.error]}</p>}
+            <fieldset disabled={personalData.saving} aria-busy={personalData.saving} className="min-w-0">
             <MyEntriesSection
+              description={account ? t.auth.accountHint : undefined}
               entries={personalData.entries}
               attempts={personalData.attempts}
               warnings={personalData.warnings}
               locale={locale}
-              onAddEntry={personalData.addEntry}
+               onAddEntry={personalData.addEntry}
+               onDeleteEntry={personalData.deleteEntry}
               onGetStrategy={personalData.addStrategyAttempt}
               onRecordFeedback={personalData.recordFeedback}
             />
+            </fieldset>
             <DemoDataSection state={demoData} locale={locale} />
           </div>
           <div className="min-w-0 space-y-5">
             <BasicInsights entries={personalData.entries} locale={locale} />
-            <section
+            {!account && <section
               aria-labelledby="privacy-heading"
               className="panel p-5 sm:p-6"
             >
@@ -102,17 +189,8 @@ export default function App() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
           </div>
         </div>
-      </main>
-
-      <footer className="border-t border-slate-200/70 bg-white/50 dark:border-slate-600/70 dark:bg-slate-950/50">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 dark:text-slate-400 sm:px-6 lg:px-8">
-          <p className="font-semibold tracking-wide text-slate-600 dark:text-slate-300">UNSTUCK</p>
-          <p>{t.footer.note}</p>
-        </div>
-      </footer>
-    </div>
   );
 }

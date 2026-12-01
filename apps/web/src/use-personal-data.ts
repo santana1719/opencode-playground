@@ -11,6 +11,7 @@ import {
 } from './storage.ts';
 import {
   OWNER_ID,
+  type PersonalDataState,
   type ProcrastinationEntry,
   type ReasonCode,
   type StrategyAttempt,
@@ -18,16 +19,7 @@ import {
   type WarningKey,
 } from './types.ts';
 
-export interface PersonalData {
-  entries: ProcrastinationEntry[];
-  attempts: StrategyAttempt[];
-  warnings: WarningKey[];
-  addEntry: (taskDescription: string, reason: ReasonCode) => void;
-  addStrategyAttempt: (entryId: string) => void;
-  recordFeedback: (entryId: string, feedback: StrategyFeedback) => void;
-}
-
-export function usePersonalData(): PersonalData {
+export function usePersonalData(): PersonalDataState {
   const [initial] = useState(() => {
     const loadedEntries = loadPersonalEntries();
     const loadedAttempts = loadStrategyAttempts(loadedEntries.entries);
@@ -67,14 +59,15 @@ export function usePersonalData(): PersonalData {
     if (!savePersonalEntries(nextEntries)) {
       showWarning('storageUnavailable');
     }
+    return true;
   }
 
   function addStrategyAttempt(entryId: string) {
-    if (attempts.some((attempt) => attempt.entryId === entryId)) return;
+    if (attempts.some((attempt) => attempt.entryId === entryId)) return false;
 
     const entry = entries.find((candidate) => candidate.id === entryId);
     const strategyCode = entry && strategyForReason(entry.procrastinationReason)?.strategyCode;
-    if (!strategyCode) return;
+    if (!strategyCode) return false;
 
     const attempt: StrategyAttempt = {
       id: crypto.randomUUID(),
@@ -89,11 +82,12 @@ export function usePersonalData(): PersonalData {
     if (!saveStrategyAttempts(nextAttempts)) {
       showWarning('storageUnavailable');
     }
+    return true;
   }
 
   function recordFeedback(entryId: string, feedback: StrategyFeedback) {
     const existing = attempts.find((attempt) => attempt.entryId === entryId);
-    if (!existing || existing.feedback !== null) return;
+    if (!existing || existing.feedback !== null) return false;
 
     const updated: StrategyAttempt = {
       ...existing,
@@ -106,7 +100,30 @@ export function usePersonalData(): PersonalData {
     if (!saveStrategyAttempts(nextAttempts)) {
       showWarning('storageUnavailable');
     }
+    return true;
   }
 
-  return { entries, attempts, warnings, addEntry, addStrategyAttempt, recordFeedback };
+  return {
+    entries,
+    attempts,
+    warnings,
+    status: 'ready',
+    error: null,
+    addEntry,
+    deleteEntry(entryId) {
+      const nextEntries = entries.filter(entry => entry.id !== entryId);
+      // Persist the parent removal first. If it fails, leave both records intact.
+      if (!savePersonalEntries(nextEntries)) return false;
+      const nextAttempts = attempts.filter(attempt => attempt.entryId !== entryId);
+      if (nextAttempts.length !== attempts.length && !saveStrategyAttempts(nextAttempts)) {
+        // The storage loader ignores attempts whose entry no longer exists.
+        showWarning('attemptCleanupFailed');
+      }
+      setEntries(nextEntries);
+      setAttempts(nextAttempts);
+      return true;
+    },
+    addStrategyAttempt,
+    recordFeedback,
+  };
 }
