@@ -1,15 +1,15 @@
 # Data model
 
-This file records the agreed shape of the two stored entities, the physical Neon table and column names for Demo Data, the Better Auth identity/session schema and the Phase 2A account-mode personal-data schema. Guest data stays in browser storage; account-mode personal data lives in Neon. No other storage layout is assumed.
+Procrastination Entries and Strategy Attempts share a record shape across guest, account and Demo Data modes, but each mode has a separate storage boundary.
 
 ## Stored entities
 
 | Entity | Guest copy | Account copy | Demo Data copy | Notes |
 | --- | --- | --- | --- | --- |
-| `ProcrastinationEntry` | Browser storage | Neon PostgreSQL | Neon PostgreSQL | Same shape in all places; fictional Demo Data is seeded from `data/seed.json`. |
-| `StrategyAttempt` | Browser storage | Neon PostgreSQL | Neon PostgreSQL | At most one Strategy Attempt per Procrastination Entry. |
+| `ProcrastinationEntry` | Browser localStorage | Neon PostgreSQL, scoped to the session user | Separate Neon tables | Fictional Demo Data is seeded from `data/seed.json` and is read-only through `GET /api/demo/entries`. |
+| `StrategyAttempt` | Browser localStorage | Neon PostgreSQL, scoped to the session user | Separate Neon tables | At most one Strategy Attempt per Procrastination Entry. |
 
-Procrastination Reasons and Strategies are predefined values, not stored entities. Guest `ProcrastinationEntry` and `StrategyAttempt` records are never sent to the API or Neon. Account-mode personal records are sent only to authenticated `/api/personal/*` routes and are always filtered by the session user id. Demo Data `ownerId` is `public_demo`; account-mode `ownerId` is the authenticated user id.
+Procrastination Reasons and Strategies are predefined values, not stored entities. Guest records are not sent to the API during normal guest use. The only transfer to account storage is an explicit import. Account routes identify the owner from the authenticated session, not from a client-supplied `userId` or `ownerId`.
 
 ## `ProcrastinationEntry` table
 
@@ -18,7 +18,7 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 | `id` | string (UUID) | Yes | Generated on import for Demo Data, locally for guest entries and by the API for account entries; unique. |
 | `taskDescription` | string | Yes | Trimmed before storage; 1–500 characters. Corresponds to `taskDescription` in the seed. |
 | `procrastinationReason` | Reason Code (string) | Yes | Must be one of the catalog values in `docs/requirements.md`. Seed display labels are converted to Reason Codes on import. |
-| `recordedAt` | UTC timestamp (ISO 8601 string with milliseconds) | Yes | Personal entries: creation time. Demo Data: the seed's date-only `recordedOn` at `00:00:00.000Z`. |
+| `recordedAt` | UTC timestamp (ISO 8601 string with milliseconds) | Yes | Personal entries: creation time, preserved on guest import. Demo Data: the seed's date-only `recordedOn` at `00:00:00.000Z`. |
 | `ownerId` | Owner ID (string) | Yes | `public_demo` for Demo Data and guest entries; the authenticated user id for account entries. Account isolation comes from `user_id` checks, not this field alone. |
 
 ## `StrategyAttempt` table
@@ -39,6 +39,12 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 - Reason Codes and Strategy Codes are immutable identifiers; display labels may change only in the UI.
 - Account-mode tables use `user_id` foreign keys and a composite `(user_id, entry_id)` foreign key on attempts; `ownerId` is informational and provides no isolation on its own.
 
+### Deletion
+
+- Deleting a guest entry removes the entry and its linked attempt from the guest store. Deleting an account entry removes its attempt through `ON DELETE CASCADE` and leaves guest records untouched.
+- Strategy Feedback is stored on the attempt, not as a separate record. It cannot be edited once saved; deleting the attempt also removes its feedback. The authenticated API supports deleting an attempt independently of its entry.
+- Deleting the Better Auth user cascades to that user's account entries and their attempts, as well as the user's database sessions and credential records. It does not remove browser guest data or Demo Data.
+
 ## Constraints
 
 - `id` values are generated UUIDs and unique within their entity.
@@ -53,7 +59,7 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 
 ## Storage edge behavior
 
-- Guest mode only: if browser storage is unavailable or full, keep records in memory for the current session, show the warning defined in `docs/requirements.md` only once, and send nothing to the API.
+- Guest mode only: if localStorage is unavailable or full, keep records in memory for the current session and show the storage warning. This fallback does not write to the API.
 - If stored data is malformed or missing required fields, skip the invalid records, show the corrupted-data warning, and continue with the valid records. `storage.ts` applies the pure stored-record guards in `apps/web/src/validation.ts` on load; the exact rule set is recorded in `decisions.md`.
 
 ## Browser storage layout
@@ -64,7 +70,15 @@ Procrastination Reasons and Strategies are predefined values, not stored entitie
 
 ## Database access
 
-Demo Data rows and authenticated account-mode personal records are read and written with `pg` and explicit parameterized SQL in their repositories; `DATABASE_URL` comes from the environment. No ORM or query builder is used. Guest personal data is never written to Neon.
+The account-mode repository and the read-only Demo Data API use `pg` with parameterized SQL. The separate seed command writes fictional Demo Data. `DATABASE_URL` comes from the environment.
+
+## Explicit guest import
+
+The signed-in dashboard shows the guest entry and attempt counts before confirmation. Once confirmed, it sends the guest snapshot to `POST /api/personal/import` and reloads the account data on success. Import never clears or changes browser originals.
+
+The API validates the snapshot and copies records in one PostgreSQL transaction. It generates separate account UUIDs, maps each attempt to its account entry within the session user's records, and preserves imported timestamps and saved feedback. Invalid references or incompatible Strategy mappings fail the import without partial writes.
+
+[`005_personal_guest_import.sql`](../../apps/api/db/005_personal_guest_import.sql) adds a nullable `guest_id` and a unique `(user_id, guest_id)` index to each account personal-data table. Repeated imports skip existing copies without overwriting them, and report imported and skipped counts separately for entries and attempts. An existing attempt on an account entry is not replaced. Deduplication tracks existing copies, so a deleted copy can be imported again if its guest original still exists.
 
 ## SQL schema (Neon Demo Data)
 
@@ -103,9 +117,7 @@ The schema is defined in the checked-in `apps/api/db/001_demo_entries.sql`, appl
 | `verification` | `id TEXT PRIMARY KEY`, `identifier TEXT NOT NULL`, `value TEXT NOT NULL`, `expiresAt TIMESTAMPTZ NOT NULL`, index on `identifier` | Verification and reset tokens used by mandatory email verification, password reset and account deletion. |
 | `rateLimit` | `id TEXT PRIMARY KEY`, `key TEXT NOT NULL UNIQUE`, `count INTEGER NOT NULL`, `lastRequest BIGINT NOT NULL` | Database-backed rate limiting; stricter rules apply to sign-up, sign-in and password-reset requests. |
 
-Phase 1 did not change the browser storage layout: guest `ProcrastinationEntry` and `StrategyAttempt` records remain local to the browser and are never sent to the API or Neon.
-
-## SQL schema (account-mode personal data, Phase 2A)
+## SQL schema (account-mode personal data)
 
 `apps/api/db/003_personal_entries.sql` and `004_personal_strategy_attempts_and_feedback.sql` are additive and applied manually after `002_auth.sql`. They are used only by authenticated `/api/personal/*` routes; guest mode keeps its browser keys unchanged. `pg` returns `Date` values for the `TIMESTAMPTZ(3)` columns and the repository converts them to ISO strings with milliseconds.
 

@@ -1,52 +1,104 @@
-# AI-Ready Full-Stack Starter
+# UNSTUCK
 
-A starter repository for learning **AI-first development** with [OpenCode](https://opencode.ai) and free AI models.
+UNSTUCK is a self-reflection app for getting started on tasks you’ve been putting off. It helps you notice what gets in the way and try a small first step, without tracking task completion or making diagnoses.
 
-It gives you a working React + Express app with tests and a configured AI environment, but **no product features**. You come up with your own idea and build it with an AI coding agent: requirements → plan → code → checks → deploy.
+**Live Demo:** [https://unstuck-app.online](https://unstuck-app.online)
 
-Everything here is free. You do not need a paid AI subscription.
+![UNSTUCK home dashboard](screenshots/home.png)
 
-## The guide
+## What you can do
 
-Follow the steps in order. Every step ends with a concrete result you can check.
+- **Record a Procrastination Entry.** Describe a task you’re postponing and choose a possible Procrastination Reason.
+- **Try a Strategy Suggestion.** Get a practical first step based on the selected reason, then record whether it helped, partially helped, or did not help.
+- **Spot recurring reasons.** Basic Insights shows Reason Frequency for your entries only.
+- **Explore Demo Data.** Search, filter, and sort fictional examples without changing your entries or insights.
+- **Use UNSTUCK in English or Ukrainian**, in light or dark mode.
 
-Step 2 is about the product: do it in any AI chat. **From Step 3 on, work in OpenCode** inside your repository: the agent reads your requirements and planned feature, explains the trade-offs and records decisions in your files.
+### Guest and account modes
 
-| Step | What you do | Result |
-| --- | --- | --- |
-| [1. Setup](docs/guide/01-setup.md) | Create your repo, run the app, connect OpenCode | App runs, tests pass, the agent answers |
-| [2. Idea and scope](docs/guide/02-idea-and-scope.md) | Pick a unique idea, a small MVP and the next feature (any AI chat) | Brief, `docs/glossary.md`, `docs/features/`, `data/seed.json` |
-| [3. Data, key decisions and hosting](docs/guide/03-data-and-hosting.md) | Decide storage, key decisions and hosting; connect the database | Decisions in `docs/architecture/decisions.md`, `.env` |
-| [4. Requirements](docs/guide/04-requirements.md) | Turn the brief into testable requirements with the agent | Complete `docs/requirements.md` |
-| [5. Architecture](docs/guide/05-architecture.md) | Agree on data model, code structure and libraries with an architect agent | `docs/architecture/` folder, `architect` agent |
-| [6. Build the MVP](docs/guide/06-build-the-mvp.md) | Plan → implement → verify, one story at a time | Working MVP, green checks, commits |
-| [7. Add a feature](docs/guide/07-add-a-feature.md) | Add one substantial feature with the full AI workflow | Feature merged with tests and updated docs |
-| [8. Deploy](docs/guide/08-deploy.md) *(optional)* | Put the app online for free | Public URL |
-| [9. Portfolio](docs/guide/09-portfolio.md) | Make the repo describe **your** app, remove this guide | Portfolio-ready repository |
+No account is required. In guest mode, entries and Strategy Attempts stay in your browser. If you create an account and verify your email, your signed-in records are stored separately in PostgreSQL and are available when you sign in on another device.
 
-## Quick start
+After signing in, you can explicitly copy guest records from the current browser to your account. Import skips duplicates and leaves the browser originals in place. Demo Data is read-only and separate from both guest and account records.
 
-Requires Git and Node.js 22.18+.
+## Screenshots
+
+**My entries** — Record a postponed task and choose a possible Procrastination Reason.
+
+![UNSTUCK My entries view](screenshots/entries.png)
+
+**Strategy Suggestions** — Try a practical first step and record whether it helped.
+
+![UNSTUCK Strategy Suggestion and Strategy Feedback](screenshots/strategies.png)
+
+**Basic Insights** — See which reasons recur most often in your personal entries.
+
+![UNSTUCK Basic Insights showing Reason Frequency](screenshots/insights.png)
+
+## Tech Stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, TypeScript |
+| Database | Neon PostgreSQL, accessed with `pg` |
+| Authentication & Email | Better Auth, Resend |
+| Testing | Vitest, React Testing Library, Supertest, Playwright |
+| Deployment | Render; one Express service for the frontend and API |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        Web["React + TypeScript frontend"]
+        Local["localStorage: guest entries and attempts"]
+        Web <-->|Guest mode| Local
+    end
+    subgraph Render["Render: single Express service"]
+        Static["Built frontend assets"]
+        API["Express API + Better Auth"]
+    end
+    Static -->|Serves frontend| Web
+    Web <-->|Same-origin API requests| API
+    API <--> DB["Neon PostgreSQL: identity, sessions, account data, Demo Data"]
+    API --> Email["Resend: verification and password reset emails"]
+```
+
+Better Auth verifies email addresses and manages database-backed sessions using HttpOnly cookies. The API scopes signed-in requests to the session user. Guest records stay in the browser unless the user confirms an import; that copy is made in one transaction.
+
+See the [architecture overview](docs/architecture/README.md) for data boundaries, request flow, and implementation details.
+
+## Run locally
+
+Requires Git, Node.js **22.18+**, and npm.
 
 ```bash
 npm install
-npm run dev        # API on http://localhost:3001, frontend on http://localhost:5173
-npm run test       # unit tests
-npm run verify     # lint + typecheck + tests + build
+npm run dev
 ```
 
-Details: [docs/development.md](docs/development.md).
+Open [localhost:5173](http://localhost:5173). Vite proxies `/api` requests to Express on port 3001.
 
-## What is inside
+To use Demo Data and account features locally, copy [`.env.example`](.env.example) to `.env`. Configure `DATABASE_URL` for a development database and the Better Auth and Resend settings for email verification. Set `BETTER_AUTH_URL` to `http://localhost:5173` for the default dev setup. Never commit `.env`.
 
+Apply the SQL migrations in [`apps/api/db/`](apps/api/db/) in numerical order (`001`–`005`), then run `npm run db:seed` to load the fictional examples. Migrations are not applied on startup. See the [development guide](docs/development.md) for configuration details.
+
+## Verify and build
+
+```bash
+npm run verify            # lint, typecheck, unit tests, and production build
+npm run test:e2e:install  # install Chromium for Playwright
+npm run test:e2e          # run end-to-end tests
 ```
-apps/web/        React 19 + Vite + Tailwind CSS frontend
-apps/api/        Express 5 backend (one endpoint: GET /api/version)
-e2e/             Playwright end-to-end tests
-docs/            requirements.md, architecture/, glossary.md, development.md, guide/
-.opencode/       AI agents (analyst; subagents frontend, backend, reviewer) and commands (/plan-feature, /implement, /verify)
-AGENTS.md        rules for AI agents
-opencode.jsonc   OpenCode configuration and permissions
-```
 
-React · Vite · Tailwind CSS · TypeScript · Node.js · Express · Vitest · React Testing Library · Supertest · Playwright · ESLint
+After `npm run build`, `npm start` serves both the frontend and API from Express on a single origin.
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| [`apps/web/`](apps/web/) | React, TypeScript, Vite, and Tailwind CSS frontend |
+| [`apps/api/`](apps/api/) | Express API, Better Auth, and PostgreSQL repositories |
+| [`data/`](data/) | Fictional Demo Data fixtures and translated titles |
+| [`e2e/`](e2e/) | Playwright end-to-end tests |
+| [`docs/`](docs/) | [Product requirements](docs/requirements.md), [architecture](docs/architecture/README.md), and [glossary](docs/glossary.md) |
