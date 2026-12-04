@@ -68,6 +68,12 @@ Better Auth verifies email addresses and manages database-backed sessions using 
 
 See the [architecture overview](docs/architecture/README.md) for data boundaries, request flow, and implementation details.
 
+## Development Approach
+
+UNSTUCK was built on top of the [OpenCode Playground](https://github.com/alexander-ignatow/opencode-playground) starter repository using AI-assisted development with OpenCode agents.
+
+AI agents assisted with code implementation, debugging, and testing, while the project's concept, feature requirements, technical decisions, and deployment process were guided and reviewed by the project maintainer.
+
 ## Run locally
 
 Requires Git, Node.js **22.18+**, and npm.
